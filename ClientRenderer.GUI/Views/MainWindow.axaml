@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
 		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 		xmlns:vm="using:ClientRenderer.GUI.ViewModels"
 		xmlns:view="clr-namespace:ClientRenderer.GUI.Views"
@@ -60,6 +60,12 @@
 							<StackPanel Orientation="Horizontal">
 								<Label Classes="icon" Content="&#2611;"></Label>
 								<Label Classes="subtitle" Content="{Binding Source={x:Static app:App.Localizer}, Path=[Nav.Status]}" IsVisible="{Binding SideMenuExpanded}"></Label>
+							</StackPanel>
+						</Button>
+						<Button HorizontalAlignment="Stretch" Command="{Binding GoToRenderersCommand}" Classes="icon-button standard" Classes.active="{Binding RenderersPageIsActive}">
+							<StackPanel Orientation="Horizontal">
+								<Label Classes="icon" Content="&#xe68e;"></Label>
+								<Label Classes="subtitle" Content="{Binding Source={x:Static app:App.Localizer}, Path=[Nav.Renderers]}" IsVisible="{Binding SideMenuExpanded}"></Label>
 							</StackPanel>
 						</Button>
 					</StackPanel>

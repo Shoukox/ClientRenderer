@@ -1,4 +1,4 @@
-name: Build and publish ClientRenderer GUI
+name: Build and publish ClientRenderer
 
 on:
   push:
@@ -82,7 +82,7 @@ jobs:
           echo "Preparing ClientRenderer release $version from commit $commit"
 
   build:
-    name: Build ${{ matrix.platform }} Velopack package
+    name: Build ${{ matrix.platform }} Velopack packages
     needs: prepare
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ${{ matrix.runner }}
@@ -134,7 +134,7 @@ jobs:
           dotnet tool install --global vpk --version 1.2.161
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
-      - name: Build and pack release
+      - name: Build and pack GUI release
         shell: pwsh
         run: |
           $scriptPath = Join-Path $env:GITHUB_WORKSPACE "scripts/publish-gui-release.ps1"
@@ -147,11 +147,31 @@ jobs:
             -ChecksumFileName "SHA256SUMS-${{ matrix.platform }}.txt" `
             -OutputDirectory $outputDirectory
 
-      - name: Upload release assets
+      - name: Build and pack CLI release
+        # Headless host: its own packId (SosuBot.ClientRenderer.CLI) and channel (win-cli / linux-cli), so it
+        # updates itself without touching the GUI feed.
+        shell: pwsh
+        run: |
+          $scriptPath = Join-Path $env:GITHUB_WORKSPACE "scripts/publish-cli-release.ps1"
+          $outputDirectory = Join-Path $env:GITHUB_WORKSPACE "release-assets-cli"
+          & $scriptPath `
+            -Version "${{ needs.prepare.outputs.version }}" `
+            -Runtime "${{ matrix.runtime }}" `
+            -OutputDirectory $outputDirectory
+
+      - name: Upload GUI release assets
         uses: actions/upload-artifact@v4
         with:
           name: ClientRenderer-${{ needs.prepare.outputs.version }}-${{ matrix.platform }}
           path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload CLI release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClientRenderer-${{ needs.prepare.outputs.version }}-${{ matrix.platform }}-cli
+          path: release-assets-cli/*
           if-no-files-found: error
           retention-days: 7
 
@@ -166,16 +186,11 @@ jobs:
       contents: write
     steps:
       - name: Download release assets
+        # Each artifact (windows, linux, windows-cli, linux-cli) lands in its own folder under release-assets/.
         uses: actions/download-artifact@v4
         with:
-          name: ClientRenderer-${{ needs.prepare.outputs.version }}-windows
-          path: release-assets/windows
-
-      - name: Download Linux release assets
-        uses: actions/download-artifact@v4
-        with:
-          name: ClientRenderer-${{ needs.prepare.outputs.version }}-linux
-          path: release-assets/linux
+          pattern: ClientRenderer-${{ needs.prepare.outputs.version }}-*
+          path: release-assets
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -187,7 +202,6 @@ jobs:
           prerelease: ${{ needs.prepare.outputs.prerelease }}
           fail_on_unmatched_files: true
           files: |
-            release-assets/windows/*
-            release-assets/linux/*
+            release-assets/*/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

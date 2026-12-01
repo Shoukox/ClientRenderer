@@ -1,16 +1,18 @@
-﻿using OsuParsers.Replays;
+﻿using ClientRenderer.RenderPipeline.Backends;
+using OsuParsers.Replays;
 
 namespace ClientRenderer.Models
 {
     public class RenderPipelineInfo
     {
         public required RenderJob RenderJob { get; set; }
-        public bool UseExperimentalRenderer { get; set; } = false;
-        public Replay DecodedReplay { get; set; } = default!;
+        /// <summary>Chosen once the replay is known. The download stages read <see cref="IRenderBackend.NeedsArchives"/>.</summary>
+        public IRenderBackend Backend { get; set; } = default!;
+        /// <summary>Null for autoplay.</summary>
+        public Replay? DecodedReplay { get; set; }
         public byte[] ReplayAsBytes { get; set; } = default!;
         public string ChosenRenderingEncoder { get; set; } = default!;
         public int? BeatmapId { get; set; }
-        public int? BeatmapLength { get; set; } = null;
         public string BeatmapHash { get; set; } = default!;
         public string ReplayPath { get; set; } = default!;
         public string VideoPath { get; set; } = default!;

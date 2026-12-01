@@ -1,14 +1,20 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using ClientRenderer.GUI.Services;
 using ClientRenderer.Logging;
 using System;
 using System.Diagnostics;
+using System.Threading.Tasks;
 
 namespace ClientRenderer.GUI.Helpers;
 
 public static class ApplicationRestartHelper
 {
-    public static void RestartApplication()
+    /// <summary>
+    /// Asks before stopping a render, exits, and only then starts the new process: a refused exit must not leave two
+    /// instances running.
+    /// </summary>
+    public static async Task RestartApplicationAsync()
     {
         try
         {
@@ -16,32 +22,27 @@ public static class ApplicationRestartHelper
             if (string.IsNullOrWhiteSpace(currentExecutable))
                 throw new InvalidOperationException("Could not resolve current executable path.");
 
-            Logger.Log($"Restarting application from: {currentExecutable}");
-            App.SingleInstance?.Dispose();
+            if (!await RenderInterruption.ConfirmAsync())
+                return;
 
-            ProcessStartInfo startInfo = new(currentExecutable)
+            await RendererService.Instance.StopAsync();
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && !desktop.TryShutdown())
             {
-                UseShellExecute = true
-            };
+                Logger.LogWarning("Application restart was canceled: the application did not exit.");
+                return;
+            }
 
+            // The new process must not find this one's single-instance pipe.
+            App.SingleInstance?.Dispose();
+            ProcessStartInfo startInfo = new(currentExecutable) { UseShellExecute = true };
             foreach (string argument in Environment.GetCommandLineArgs()[1..])
                 startInfo.ArgumentList.Add(argument);
 
+            Logger.Log($"Restarting application from: {currentExecutable}");
             Process.Start(startInfo);
-            Logger.Log("Replacement application process started.");
 
-            switch (Application.Current?.ApplicationLifetime)
-            {
-                case IClassicDesktopStyleApplicationLifetime desktopLifetime:
-                    desktopLifetime.TryShutdown();
-                    break;
-                case IControlledApplicationLifetime controlledLifetime:
-                    controlledLifetime.Shutdown();
-                    break;
-                default:
-                    Environment.Exit(0);
-                    break;
-            }
+            if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime)
+                Environment.Exit(0);
         }
         catch (Exception ex)
         {

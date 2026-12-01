@@ -1,4 +1,4 @@
-﻿namespace ClientRenderer.Helpers
+namespace ClientRenderer.Helpers
 {
     public static class BrowserHelper
     {
@@ -8,7 +8,8 @@
                                                    "AppleWebKit/537.36 (KHTML, like Gecko) " +
                                                    "Chrome/115.0.0.0 Safari/537.36");
             httpRequest.Headers.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
-            httpRequest.Headers.Add("Referer", "https://catboy.best/");
+            // Referer takes one value: a mirror that sets its own (osu! itself) keeps it.
+            httpRequest.Headers.Referrer ??= new Uri("https://catboy.best/");
         }
     }
 }

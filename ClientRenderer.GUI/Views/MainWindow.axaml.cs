@@ -9,30 +9,32 @@ namespace ClientRenderer.GUI.Views
     public partial class MainWindow : Window
     {
         private ulong timestampOfLastClick = 0;
+        private bool _exitConfirmed;
         private ulong doubleClickWithinMs = 200; //200ms for double click
 
         public MainWindow()
         {
             InitializeComponent();
-            Closing += (s, e) =>
+            Closing += async (_, e) =>
             {
-                if (e.CloseReason is
-                    WindowCloseReason.ApplicationShutdown
-                    or WindowCloseReason.OSShutdown
-                    or WindowCloseReason.Undefined)
-                {
-                    e.Cancel = RendererService.Instance.IsRenderingRightNow;
+                // The app is already exiting (RenderInterruption asked first), or Windows is shutting down: never block.
+                if (_exitConfirmed || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown)
                     return;
-                }
 
+                // Decided below without blocking the UI thread; the window closes again once the user agrees.
+                e.Cancel = true;
                 if (App.SettingsProvider.Current.MinimizeInsteadOfClosing)
                 {
                     Hide();
-                    e.Cancel = true;
                     return;
                 }
 
-                e.Cancel = !App.ShowWarningMessageBoxBeforeClosing(App.Current!.ApplicationLifetime).Result;
+                if (!await RenderInterruption.ConfirmAsync())
+                    return;
+
+                await RendererService.Instance.StopAsync();
+                _exitConfirmed = true;
+                Close();
             };
         }
 

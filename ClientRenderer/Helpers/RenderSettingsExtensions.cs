@@ -1,7 +1,7 @@
-﻿using ClientRenderer.Models;
-using DanserWrapper;
-using ExperimentalRendererWrapper;
-using ExperimentalRendererWrapper.Configuration;
+using ClientRenderer.Models;
+using ClientRenderer.RenderPipeline.Backends.Danser;
+using ClientRenderer.RenderPipeline.Backends.Experimental;
+using ClientRenderer.RenderPipeline.Backends.Experimental.Configuration;
 
 namespace ClientRenderer.Helpers
 {

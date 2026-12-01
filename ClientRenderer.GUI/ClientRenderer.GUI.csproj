@@ -1,4 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
+	<Import Project="..\Version.props" />
+
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net9.0</TargetFramework>
@@ -6,17 +8,7 @@
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
 		<ApplicationIcon>Assets\icon.ico</ApplicationIcon>
-		<Version>2.0.15</Version>
-		<InformationalVersion>2.0.15</InformationalVersion>
-		<ReleaseDate>14.08.2026 03:10 CET</ReleaseDate>
 	</PropertyGroup>
-	
-	<ItemGroup>
-		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
-			<_Parameter1>ReleaseDate</_Parameter1>
-			<_Parameter2>$(ReleaseDate)</_Parameter2>
-		</AssemblyAttribute>
-	</ItemGroup>
 	
 	<ItemGroup>
 		<AvaloniaResource Include="Assets\**" />
@@ -45,8 +37,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\ClientRenderer\ClientRenderer.csproj" />
-		<ProjectReference Include="..\DanserWrapper\DanserWrapper.csproj" />
-		<ProjectReference Include="..\ExperimentalRendererWrapper\ExperimentalRendererWrapper.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

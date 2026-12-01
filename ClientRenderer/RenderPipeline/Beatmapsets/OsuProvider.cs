@@ -1,75 +1,28 @@
-using ClientRenderer.Helpers;
-using ClientRenderer.Logging;
 using ClientRenderer.Models;
 using OsuApi.BanchoV2;
-using OsuApi.BanchoV2.Clients.Beatmaps.HttpIO;
-using System.Collections.Concurrent;
 
 namespace ClientRenderer.RenderPipeline.Beatmapsets
 {
-    public class OsuProvider(BanchoApiV2 osuApi, string osuSessionCookie, HttpClient httpClient, ConcurrentDictionary<string, BeatmapsetInfo> hashToValues)
-        : BeatmapsetsProviderBase(hashToValues)
+    /// <summary>osu! itself: searches through the API, downloads with the account's session cookie.</summary>
+    public sealed class OsuProvider(BanchoApiV2 osuApi, string osuSessionCookie, HttpClient httpClient) : IBeatmapsetMirror
     {
-        private const string BaseUrlOsu = "https://osu.ppy.sh/";
+        private const string BaseUrl = "https://osu.ppy.sh/";
 
-        public override async Task<Result<BeatmapsetDownload>> DownloadBeatmapset(string beatmapHash, bool includeVideo)
+        public string Name => "osu!";
+
+        public async Task<int?> FindBeatmapsetIdAsync(string beatmapHash)
         {
-            await SetBeatmapsetInfos(beatmapHash);
-
-            if (!HashToValues.TryGetValue(beatmapHash, out var result))
-            {
-                Logger.LogWarning($"OsuProvider could not find beatmap info for hash: {beatmapHash}");
-                return Result<BeatmapsetDownload>.FromFailure(new KeyNotFoundException(beatmapHash));
-            }
-
-            return await DownloadBeatmapset(result.BeatmapsetId, includeVideo);
+            var response = await osuApi.Beatmaps.LookupBeatmap(new() { Checksum = beatmapHash });
+            return response?.BeatmapExtended?.BeatmapsetId;
         }
 
-        public override async Task<Result> SetBeatmapsetInfos(string beatmapHash)
+        public async Task<BeatmapsetDownload> OpenAsync(int beatmapsetId, bool includeVideo)
         {
-            LookupBeatmapResponse lookupBeatmapResponse;
-            try
-            {
-                lookupBeatmapResponse = await osuApi.Beatmaps.LookupBeatmap(new() { Checksum = beatmapHash });
-            }
-            catch (Exception e)
-            {
-                Logger.LogError(e, $"OsuProvider failed to look up beatmap hash: {beatmapHash}");
-                return Result.FromFailure(new NullReferenceException("The requested beatmap was not found", e));
-            }
-            if (lookupBeatmapResponse?.BeatmapExtended is null)
-            {
-                Logger.LogWarning($"OsuProvider lookup response did not contain beatmap details for hash: {beatmapHash}");
-                return Result.FromFailure(new NullReferenceException("lookupBeatmapResponse?.BeatmapExtended is null"));
-            }
-
-            int beatmapsetId = lookupBeatmapResponse.BeatmapExtended.BeatmapsetId!.Value;
-            int totalLength = lookupBeatmapResponse.BeatmapExtended.TotalLength ?? 0;
-
-            HashToValues.AddOrUpdate(beatmapHash,
-                new BeatmapsetInfo { BeatmapsetId = beatmapsetId, TotalLength = totalLength },
-                (_, b) => { b.BeatmapsetId = beatmapsetId; b.TotalLength = totalLength; return b; });
-
-            return Result.FromSuccess();
-        }
-
-        private async Task<Result<BeatmapsetDownload>> DownloadBeatmapset(int beatmapsetId, bool includeVideo)
-        {
-            try
-            {
-                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, BaseUrlOsu + $"beatmapsets/{beatmapsetId}/download{(includeVideo ? "" : "?noVideo=1")}");
-                BrowserHelper.SimulateBrowser(request);
-                request.Headers.Add("Cookie", $"osu_session={osuSessionCookie}");
-                request.Headers.Referrer = new Uri(BaseUrlOsu + $"{beatmapsetId}");
-                BeatmapsetDownload download = await OpenDownloadAsync(httpClient, request);
-                Logger.Log($"OsuProvider started downloading beatmapset {beatmapsetId} ({FormatSize(download.ContentLength)}).");
-                return Result<BeatmapsetDownload>.FromSuccess(download);
-            }
-            catch (Exception e)
-            {
-                Logger.LogError(e, $"OsuProvider failed to download beatmapset {beatmapsetId}.");
-                return Result<BeatmapsetDownload>.FromFailure(e);
-            }
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get,
+                BaseUrl + $"beatmapsets/{beatmapsetId}/download{(includeVideo ? "" : "?noVideo=1")}");
+            request.Headers.Add("Cookie", $"osu_session={osuSessionCookie}");
+            request.Headers.Referrer = new Uri(BaseUrl + $"beatmapsets/{beatmapsetId}");
+            return await MirrorHttp.OpenDownloadAsync(httpClient, request);
         }
     }
 }

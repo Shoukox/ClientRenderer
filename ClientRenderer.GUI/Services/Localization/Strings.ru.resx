@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -135,6 +135,9 @@
   <data name="Tray.ExitConfirm.Message" xml:space="preserve">
     <value>Рендеринг ещё не завершён. Вы действительно хотите выйти?</value>
   </data>
+  <data name="Render.InterruptConfirm.Message" xml:space="preserve">
+    <value>Идёт рендер. Он будет остановлен, а задача вернётся в очередь. Продолжить?</value>
+  </data>
   <data name="Nav.Console" xml:space="preserve">
     <value>Консоль</value>
   </data>
@@ -231,6 +234,9 @@
   <data name="Updates.Failed" xml:space="preserve">
     <value>Не удалось проверить обновления: {0}</value>
   </data>
+  <data name="Updates.Deferred" xml:space="preserve">
+    <value>Обновление {0} скачано. Оно установится, когда закончится текущий рендер.</value>
+  </data>
   <data name="Page.Status.State.Failed" xml:space="preserve">
     <value>Ошибка</value>
   </data>
@@ -242,5 +248,74 @@
   </data>
   <data name="Page.Status.RestartApplication" xml:space="preserve">
     <value>Перезапустить программу</value>
+  </data>
+  <data name="Settings.BlockSleep.Title" xml:space="preserve">
+    <value>Блокировать сон</value>
+  </data>
+  <data name="Settings.BlockSleep.Description" xml:space="preserve">
+    <value>Не давать компьютеру и экрану засыпать, пока работает ClientRenderer, чтобы он мог брать задачи. Во время рендера сон блокируется всегда.</value>
+  </data>
+  <data name="Settings.BlockSleep.Unsupported" xml:space="preserve">
+    <value>Эта система не умеет блокировать сон (не найден systemd-inhibit).</value>
+  </data>
+  <data name="Settings.Downloads.Title" xml:space="preserve">
+    <value>Папка downloads</value>
+  </data>
+  <data name="Settings.Downloads.Description" xml:space="preserve">
+    <value>Реплеи, архивы карт и скинов прошлых задач. Всё это при необходимости скачается или соберётся заново.</value>
+  </data>
+  <data name="Settings.Downloads.Size" xml:space="preserve">
+    <value>Занято {0}.</value>
+  </data>
+  <data name="Settings.Downloads.Clean" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="Settings.Downloads.Cleaned" xml:space="preserve">
+    <value>Освобождено {0}.</value>
+  </data>
+  <data name="Settings.Downloads.CleanedSkipped" xml:space="preserve">
+    <value>Освобождено {0}. {1} файлов заняты и не удалены.</value>
+  </data>
+  <data name="Settings.Downloads.Rendering" xml:space="preserve">
+    <value>Дождитесь окончания текущего рендера.</value>
+  </data>
+  <data name="Settings.Downloads.Failed" xml:space="preserve">
+    <value>Не удалось очистить: {0}</value>
+  </data>
+  <data name="Page.Renderers.Title" xml:space="preserve">
+    <value>Рендереры</value>
+  </data>
+  <data name="Page.Renderers.Server" xml:space="preserve">
+    <value>Сервер: {0}</value>
+  </data>
+  <data name="Page.Renderers.Refresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="Page.Renderers.Online" xml:space="preserve">
+    <value>Онлайн: {0}</value>
+  </data>
+  <data name="Page.Renderers.Empty" xml:space="preserve">
+    <value>Сейчас нет рендереров онлайн.</value>
+  </data>
+  <data name="Page.Renderers.Failed" xml:space="preserve">
+    <value>Не удалось загрузить рендереры: {0}</value>
+  </data>
+  <data name="Page.Renderers.Rendering" xml:space="preserve">
+    <value>Рендерит задачу {0}</value>
+  </data>
+  <data name="Page.Renderers.Idle" xml:space="preserve">
+    <value>Свободен</value>
+  </data>
+  <data name="Page.Renderers.Gpu" xml:space="preserve">
+    <value>GPU: {0}</value>
+  </data>
+  <data name="Page.Renderers.Score" xml:space="preserve">
+    <value>Производительность: {0}</value>
+  </data>
+  <data name="Page.Renderers.ThisRenderer" xml:space="preserve">
+    <value>этот рендерер</value>
+  </data>
+  <data name="Nav.Renderers" xml:space="preserve">
+    <value>Рендереры</value>
   </data>
 </root>

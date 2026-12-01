@@ -1,0 +1,19 @@
+<Project>
+	<!--
+		The ClientRenderer version, shared by every host (GUI and CLI). The server gives jobs only to versions
+		>= ClientRenderer:LatestVersion, so both hosts must report the same one. A release commit raises it here;
+		scripts/publish-gui-release.ps1 overrides these with -p: when it publishes.
+	-->
+	<PropertyGroup>
+		<Version>2.1.0</Version>
+		<InformationalVersion>2.1.0</InformationalVersion>
+		<ReleaseDate>01.12.2026 15:57 CET</ReleaseDate>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+			<_Parameter1>ReleaseDate</_Parameter1>
+			<_Parameter2>$(ReleaseDate)</_Parameter2>
+		</AssemblyAttribute>
+	</ItemGroup>
+</Project>

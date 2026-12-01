@@ -25,7 +25,7 @@ The control plane lives in the separate [`SosuWeb.Render`](https://github.com/Sh
 - **Priority-aware scheduling** — the server assigns queued jobs to active, idle renderers according to their benchmark-derived performance score.
 - **Two rendering backends** — standard replays use [danser-go](https://github.com/Wieku/danser-go); other rulesets and opt-in jobs use the experimental renderer.
 - **Resilient media pipeline** — local beatmap caching, multiple download providers, HTTP retries, cancellable child processes, and retryable chunk uploads.
-- **Operational desktop app** — Avalonia GUI, tray integration, live connection/render status, localized UI, logs, startup launch, and Velopack updates.
+- **Operational desktop app** — Avalonia GUI, tray integration, live connection/render status, a list of the renderers online on the server, localized UI, logs, startup launch, sleep blocking (Windows and Linux), a one-click cleanup of the downloads folder, and Velopack updates.
 - **Headless mode** — a CLI host is included for unattended renderer nodes.
 
 ## Architecture
@@ -102,8 +102,6 @@ ClientRenderer/
 ├── ClientRenderer/                    # Worker core, server connection, render pipeline
 ├── ClientRenderer.GUI/                # Avalonia desktop host
 ├── ClientRenderer.CLI/                # Headless command-line host
-├── DanserWrapper/                     # danser-go process and configuration adapter
-├── ExperimentalRendererWrapper/       # Experimental renderer adapter
 └── docs/                              # Architecture material
 ```
 
@@ -132,9 +130,9 @@ dotnet build ClientRenderer.slnx --configuration Release
 dotnet run --project ClientRenderer.GUI/ClientRenderer.GUI.csproj
 ```
 
-### Automated GUI releases
+### Automated releases
 
-The GUI release is built by GitHub Actions. Ordinary commits do not publish
+Releases are built by GitHub Actions. Ordinary commits do not publish
 anything. To release version `2.0.10`, create a commit with this subject and
 push it to the `avalonia` branch:
 
@@ -143,10 +141,18 @@ git commit -m "release: 2.0.10"
 git push origin avalonia
 ```
 
-The workflow publishes Windows and Linux Velopack assets (including the
-Windows installer, Linux AppImage, packages and checksums) and creates the
-`2.0.10` GitHub Release. The same process can be started manually from **Actions → Build and publish
-ClientRenderer GUI → Run workflow** by entering a version.
+The workflow publishes Windows and Linux Velopack assets for both hosts
+(installers, AppImages, packages and checksums) and creates the `2.0.10`
+GitHub Release. The same process can be started manually from **Actions → Build and publish
+ClientRenderer → Run workflow** by entering a version.
+
+| Host | Velopack `packId` | Channels | Assets |
+|---|---|---|---|
+| GUI | `SosuBot.ClientRenderer` | `win`, `linux` | `SosuBot.ClientRenderer-win-Setup.exe`, `SosuBot.ClientRenderer.AppImage`, … |
+| CLI | `SosuBot.ClientRenderer.CLI` | `win-cli`, `linux-cli` | `SosuBot.ClientRenderer.CLI-win-cli-Setup.exe`, `SosuBot.ClientRenderer.CLI-linux-cli.AppImage`, … |
+
+Each installed host updates only from its own channel. Never change the packId
+or channels of a published host: installed copies would stop updating.
 
 For a local release, install the Velopack CLI once and run:
 
@@ -162,6 +168,16 @@ script with the Linux runtime and channel:
 sudo apt-get install squashfs-tools
 dotnet tool install --global vpk --version 1.2.161
 pwsh ./scripts/publish-gui-release.ps1 -Version 2.0.10 -Runtime linux-x64 -Channel linux -MainExecutable ClientRenderer.GUI
+```
+
+The CLI is packed by its own script (self-contained, output in `release-assets-cli/`):
+
+```bash
+pwsh ./scripts/publish-cli-release.ps1 -Version 2.0.10 -Runtime linux-x64
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\publish-cli-release.ps1 -Version 2.0.10 -Runtime win-x64
 ```
 
 The old commands in `ClientRenderer.GUI/publish-update-commands.txt` are kept
@@ -204,17 +220,56 @@ Example `renderer-settings.json`:
 
 The server URL, default encoder, language, and desktop behaviour are stored in the application settings. They can be edited from the status/settings pages.
 
-### Run the CLI host
+### Run a headless node (CLI host)
 
-The CLI expects rendering backends to be present alongside the application:
+The CLI host is released together with the GUI as its own self-contained Velopack package, so a render server
+needs no .NET runtime. Like the GUI, it downloads danser-go and the experimental renderer when they are missing,
+keeps the experimental renderer up to date, and reports the same version as the GUI (`Version.props`).
+
+**Linux (x64).** Download `SosuBot.ClientRenderer.CLI-linux-cli.AppImage` from the latest
+[release](https://github.com/Shoukox/ClientRenderer/releases/latest) and run it:
+
+```bash
+chmod +x SosuBot.ClientRenderer.CLI-linux-cli.AppImage
+./SosuBot.ClientRenderer.CLI-linux-cli.AppImage --server https://render.example.com --encoder h264_nvenc
+```
+
+An AppImage needs FUSE 2 (`libfuse2`, on Ubuntu 24.04 `libfuse2t64`). Where FUSE is unavailable (for example in
+a container), set `APPIMAGE_EXTRACT_AND_RUN=1` before starting it. Everything the node keeps (`settings/`, `logs/`,
+`videos/`, `downloads/`, `danser/`, `experimental-renderer/`) is in `$XDG_DATA_HOME/ClientRenderer` or
+`~/.local/share/ClientRenderer`, the same place the Linux GUI uses.
+
+**Windows (x64).** Install `SosuBot.ClientRenderer.CLI-win-cli-Setup.exe` (or unpack
+`SosuBot.ClientRenderer.CLI-win-cli-Portable.zip`) and run `ClientRenderer.CLI.exe` with the same arguments from
+a terminal. The installer puts it in `%LocalAppData%\SosuBot.ClientRenderer.CLI\current\`; `settings/`, `logs/`,
+`videos/` and `downloads/` are in `%LocalAppData%\SosuBot.ClientRenderer.CLI\`, separate from the GUI (the
+portable copy keeps them next to the executable). The installer starts the CLI once without arguments, which
+only prints the usage.
+
+**First start.** The node creates empty files in `settings/` (see above) and exits until you fill them in. Then
+it installs the backends and starts taking jobs.
+
+| Argument | Meaning |
+|---|---|
+| `-s`, `--server` | Render server URL, required. |
+| `-e`, `--encoder` | `h264_nvenc` (default), `av1_nvenc` or `libx264` for CPU encoding. |
+
+**Updates.** An installed node checks its own channel (`linux-cli` / `win-cli`) at start and again when the
+server asks or at most once per hour while idle, only between jobs. It applies the update and restarts with the
+same arguments. A node started with `dotnet run` or from an unpacked publish folder does not update itself.
+
+**Stopping.** Press Ctrl+C (or send SIGINT): the node stops the current work and exits. To keep a node running,
+start it from a service manager. For systemd, set `KillSignal=SIGINT` (SIGTERM skips the clean stop),
+`Restart=always` and `RestartSec=30`: a self-update starts the new version as a new process, and the node exits
+with code 0 even when the settings are missing.
+
+From source:
 
 ```bash
 dotnet run --project ClientRenderer.CLI/ClientRenderer.CLI.csproj -- \
   --server https://render.example.com \
   --encoder h264_nvenc
 ```
-
-Supported encoder examples are `h264_nvenc`, `av1_nvenc`, and `libx264`.
 
 <details>
 <summary><strong>Renderer API contract</strong></summary>

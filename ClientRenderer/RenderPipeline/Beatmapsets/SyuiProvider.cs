@@ -1,71 +1,24 @@
-using ClientRenderer.Helpers;
-using ClientRenderer.Logging;
 using ClientRenderer.Models;
-using Newtonsoft.Json;
-using System.Collections.Concurrent;
+using Newtonsoft.Json.Linq;
 
 namespace ClientRenderer.RenderPipeline.Beatmapsets
 {
-    public class SyuiProvider(HttpClient httpClient, ConcurrentDictionary<string, BeatmapsetInfo> hashToValues) : BeatmapsetsProviderBase(hashToValues)
+    public sealed class SyuiProvider(HttpClient httpClient) : IBeatmapsetMirror
     {
-        private const string BaseUrlSyui = "https://syui.eternityglow.de/";
+        private const string BaseUrl = "https://syui.eternityglow.de/";
 
-        public override async Task<Result<BeatmapsetDownload>> DownloadBeatmapset(string beatmapHash, bool includeVideo)
+        public string Name => "Syui";
+
+        public async Task<int?> FindBeatmapsetIdAsync(string beatmapHash)
         {
-            await SetBeatmapsetInfos(beatmapHash);
-
-            if (!HashToValues.TryGetValue(beatmapHash, out var result))
-            {
-                Logger.LogWarning($"SyuiProvider could not find beatmap info for hash: {beatmapHash}");
-                return Result<BeatmapsetDownload>.FromFailure(new KeyNotFoundException(beatmapHash));
-            }
-
-            return await DownloadBeatmapset(result.BeatmapsetId, includeVideo);
+            string? body = await MirrorHttp.GetStringOrNullAsync(httpClient, BaseUrl + $"api/md5/{beatmapHash}");
+            return body is null ? null : (int?)JObject.Parse(body)["ParentSetID"];
         }
 
-        public override async Task<Result> SetBeatmapsetInfos(string beatmapHash)
+        public async Task<BeatmapsetDownload> OpenAsync(int beatmapsetId, bool includeVideo)
         {
-            try
-            {
-                string location = BaseUrlSyui + $"api/md5/{beatmapHash}";
-                using HttpRequestMessage httpRequest = new HttpRequestMessage(HttpMethod.Get, location);
-                BrowserHelper.SimulateBrowser(httpRequest);
-                var httpResponse = await httpClient.SendAsync(httpRequest, HttpCompletionOption.ResponseHeadersRead);
-                httpResponse.EnsureSuccessStatusCode();
-                var json = JsonConvert.DeserializeObject<dynamic>(await httpResponse.Content.ReadAsStringAsync());
-
-                int totalLength = (int)json!.TotalLength;
-                int beatmapsetId = (int)json!.ParentSetID;
-
-                HashToValues.AddOrUpdate(beatmapHash,
-                    new BeatmapsetInfo { TotalLength = totalLength, BeatmapsetId = beatmapsetId },
-                    (_, b) => { b.TotalLength = totalLength; b.BeatmapsetId = beatmapsetId; return b; });
-
-                Logger.Log($"SyuiProvider found beatmapset {beatmapsetId} for hash: {beatmapHash}");
-                return Result.FromSuccess();
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, $"SyuiProvider failed to look up beatmap hash: {beatmapHash}");
-                return Result.FromFailure(ex);
-            }
-        }
-
-        private async Task<Result<BeatmapsetDownload>> DownloadBeatmapset(int beatmapsetId, bool includeVideo)
-        {
-            try
-            {
-                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, BaseUrlSyui + $"d/{beatmapsetId}");
-                BrowserHelper.SimulateBrowser(request);
-                BeatmapsetDownload download = await OpenDownloadAsync(httpClient, request);
-                Logger.Log($"SyuiProvider started downloading beatmapset {beatmapsetId} ({FormatSize(download.ContentLength)}).");
-                return Result<BeatmapsetDownload>.FromSuccess(download);
-            }
-            catch (Exception e)
-            {
-                Logger.LogError(e, $"SyuiProvider failed to download beatmapset {beatmapsetId}.");
-                return Result<BeatmapsetDownload>.FromFailure(e);
-            }
+            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, BaseUrl + $"d/{beatmapsetId}");
+            return await MirrorHttp.OpenDownloadAsync(httpClient, request);
         }
     }
 }

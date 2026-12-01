@@ -76,7 +76,51 @@
 							  VerticalAlignment="Center"
 							  IsChecked="{Binding MinimizeInsteadOfClosing}" />
 				</Grid>
+
+				<Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto, Auto" ColumnSpacing="16">
+					<StackPanel Spacing="4" Grid.Column="0" Grid.Row="0">
+						<TextBlock Text="{Binding Source={x:Static app:App.Localizer}, Path=[Settings.BlockSleep.Title]}"
+								   FontSize="16"
+								   FontWeight="SemiBold" />
+						<TextBlock Text="{Binding Source={x:Static app:App.Localizer}, Path=[Settings.BlockSleep.Description]}"
+								   Opacity="0.75"
+								   TextWrapping="Wrap" />
+					</StackPanel>
+
+					<ToggleSwitch Grid.Column="1"
+							  VerticalAlignment="Center"
+							  IsChecked="{Binding BlockSleep}"
+							  IsEnabled="{Binding BlockSleepSupported}" />
+
+					<TextBlock Grid.Column="0" Grid.Row="1" Text="{Binding BlockSleepStatus}"
+							   Foreground="Crimson"
+							   Opacity="0.75"
+							   TextWrapping="Wrap" />
+				</Grid>
 			</StackPanel>
+		</Border>
+
+		<Border Padding="16" CornerRadius="12">
+			<Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto, Auto" ColumnSpacing="16">
+				<StackPanel Spacing="4" Grid.Column="0" Grid.Row="0">
+					<TextBlock Text="{Binding Source={x:Static app:App.Localizer}, Path=[Settings.Downloads.Title]}"
+							   FontSize="16"
+							   FontWeight="SemiBold" />
+					<TextBlock Text="{Binding Source={x:Static app:App.Localizer}, Path=[Settings.Downloads.Description]}"
+							   Opacity="0.75"
+							   TextWrapping="Wrap" />
+					<TextBlock Text="{Binding DownloadsSize}" Opacity="0.75" />
+				</StackPanel>
+
+				<Button Grid.Column="1"
+						VerticalAlignment="Center"
+						Command="{Binding CleanDownloadsCommand}"
+						Content="{Binding Source={x:Static app:App.Localizer}, Path=[Settings.Downloads.Clean]}" />
+
+				<TextBlock Grid.Column="0" Grid.Row="1" Text="{Binding DownloadsStatus}"
+						   Opacity="0.75"
+						   TextWrapping="Wrap" />
+			</Grid>
 		</Border>
 	</StackPanel>
 </UserControl>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -135,6 +135,9 @@
   <data name="Tray.ExitConfirm.Message" xml:space="preserve">
     <value>Rendering is still in progress. Are you sure you want to exit?</value>
   </data>
+  <data name="Render.InterruptConfirm.Message" xml:space="preserve">
+    <value>A render is in progress. It will be stopped and the job returned to the queue. Continue?</value>
+  </data>
   <data name="Nav.Console" xml:space="preserve">
     <value>Console</value>
   </data>
@@ -231,6 +234,9 @@
   <data name="Updates.Failed" xml:space="preserve">
     <value>Failed to check for updates: {0}</value>
   </data>
+  <data name="Updates.Deferred" xml:space="preserve">
+    <value>Update {0} downloaded. It will be installed when the current render ends.</value>
+  </data>
   <data name="Page.Status.State.Failed" xml:space="preserve">
     <value>Failed</value>
   </data>
@@ -242,5 +248,74 @@
   </data>
   <data name="Page.Status.RestartApplication" xml:space="preserve">
     <value>Restart application</value>
+  </data>
+  <data name="Settings.BlockSleep.Title" xml:space="preserve">
+    <value>Block sleep</value>
+  </data>
+  <data name="Settings.BlockSleep.Description" xml:space="preserve">
+    <value>Keep the computer and the screen awake while ClientRenderer runs, so it can take jobs. During a render, sleep is always blocked.</value>
+  </data>
+  <data name="Settings.BlockSleep.Unsupported" xml:space="preserve">
+    <value>This system offers no way to block sleep (systemd-inhibit was not found).</value>
+  </data>
+  <data name="Settings.Downloads.Title" xml:space="preserve">
+    <value>Downloads folder</value>
+  </data>
+  <data name="Settings.Downloads.Description" xml:space="preserve">
+    <value>Replays, beatmap and skin archives of past jobs. Everything there is downloaded or rebuilt again when needed.</value>
+  </data>
+  <data name="Settings.Downloads.Size" xml:space="preserve">
+    <value>Takes {0}.</value>
+  </data>
+  <data name="Settings.Downloads.Clean" xml:space="preserve">
+    <value>Clean up</value>
+  </data>
+  <data name="Settings.Downloads.Cleaned" xml:space="preserve">
+    <value>Freed {0}.</value>
+  </data>
+  <data name="Settings.Downloads.CleanedSkipped" xml:space="preserve">
+    <value>Freed {0}. {1} files are in use and were kept.</value>
+  </data>
+  <data name="Settings.Downloads.Rendering" xml:space="preserve">
+    <value>Wait until the current render ends.</value>
+  </data>
+  <data name="Settings.Downloads.Failed" xml:space="preserve">
+    <value>Cleanup failed: {0}</value>
+  </data>
+  <data name="Page.Renderers.Title" xml:space="preserve">
+    <value>Renderers</value>
+  </data>
+  <data name="Page.Renderers.Server" xml:space="preserve">
+    <value>Server: {0}</value>
+  </data>
+  <data name="Page.Renderers.Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Page.Renderers.Online" xml:space="preserve">
+    <value>Online: {0}</value>
+  </data>
+  <data name="Page.Renderers.Empty" xml:space="preserve">
+    <value>No renderers are online.</value>
+  </data>
+  <data name="Page.Renderers.Failed" xml:space="preserve">
+    <value>Could not load the renderers: {0}</value>
+  </data>
+  <data name="Page.Renderers.Rendering" xml:space="preserve">
+    <value>Rendering job {0}</value>
+  </data>
+  <data name="Page.Renderers.Idle" xml:space="preserve">
+    <value>Idle</value>
+  </data>
+  <data name="Page.Renderers.Gpu" xml:space="preserve">
+    <value>GPU: {0}</value>
+  </data>
+  <data name="Page.Renderers.Score" xml:space="preserve">
+    <value>Performance: {0}</value>
+  </data>
+  <data name="Page.Renderers.ThisRenderer" xml:space="preserve">
+    <value>this renderer</value>
+  </data>
+  <data name="Nav.Renderers" xml:space="preserve">
+    <value>Renderers</value>
   </data>
 </root>

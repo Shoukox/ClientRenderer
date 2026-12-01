@@ -1,73 +1,49 @@
-﻿using ClientRenderer.Abstractions;
+using ClientRenderer.Abstractions;
 using ClientRenderer.Logging;
 using ClientRenderer.Models;
-using DanserWrapper;
-using ExperimentalRendererWrapper;
-using System.Diagnostics;
+using ClientRenderer.RenderPipeline.Tools;
+using ClientRenderer.RenderPipeline.Backends.Danser;
 
 namespace ClientRenderer.RenderPipeline
 {
+    /// <summary>Takes the last frame of the video with ffmpeg and uploads it. A failed thumbnail does not fail the job.</summary>
     public class ThumbnailRenderer : IThumbnailRenderer
     {
-        private string FfmpegPath => ExperimentalRenderer.FfmpegPath;
         public async Task<bool> RenderThumbnail(RenderPipelineInfo info, IServerConnection serverConnection, CancellationToken cancellationToken, int timeoutMs = 10_000)
         {
-            Logger.Log($"[JobId:{info.RenderJob!.JobId}] Generating a thumbnail with '{FfmpegPath}'...");
+            int jobId = info.RenderJob.JobId;
+            ExternalTool ffmpeg = ExternalTools.Ffmpeg;
+            Logger.Log($"[JobId:{jobId}] Generating a thumbnail with '{ffmpeg.ExecutablePath}'...");
             string thumbnailPath = Path.Combine(DanserGo.ScreenshotsPath, $"{info.BeatmapHash}.jpg");
-            ProcessStartInfo processStartInfo = new ProcessStartInfo
-            {
-                FileName = FfmpegPath,
-                ArgumentList = { "-y", "-sseof", "-1", "-i", info.VideoPath, "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-q:v", "15", thumbnailPath },
-                WorkingDirectory = ExperimentalRenderer.ExperimentalRendererDirectoryPath,
-
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-
-            using Process process = new Process { StartInfo = processStartInfo };
-            bool processStarted = false;
 
             try
             {
-                process.Start();
-                processStarted = true;
+                ToolProcess.Outcome outcome = await ToolProcess.RunAsync(ffmpeg,
+                    ["-y", "-sseof", "-1", "-i", info.VideoPath, "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-q:v", "15", thumbnailPath],
+                    _ => { }, TimeSpan.FromMilliseconds(timeoutMs), cancellationToken);
 
-                using CancellationTokenSource timeoutCts = new CancellationTokenSource(timeoutMs);
-                using CancellationTokenSource linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
-                await process.WaitForExitAsync(linkedCts.Token);
-                bool success = process.ExitCode == 0;
-                if (success)
+                if (outcome.ExitCode != 0)
                 {
-                    Logger.Log($"[JobId:{info.RenderJob!.JobId}] Thumbnail rendered successfully.");
-                }
-                else
-                {
-                    Logger.LogError($"[JobId:{info.RenderJob!.JobId}] Failed to render thumbnail. ffmpeg exit code: {process.ExitCode}.");
+                    Logger.LogError($"[JobId:{jobId}] Failed to render thumbnail. ffmpeg exit code: {outcome.ExitCode}. Error: {outcome.Error.Trim()}");
                     return false;
                 }
 
-                Logger.Log($"[JobId:{info.RenderJob!.JobId}] Uploading thumbnail...");
-                await serverConnection.UploadThumbnail(thumbnailPath, info.RenderJob.JobId);
-                Logger.Log($"[JobId:{info.RenderJob!.JobId}] Thumbnail uploaded successfully.");
+                Logger.Log($"[JobId:{jobId}] Thumbnail rendered successfully.");
+                Logger.Log($"[JobId:{jobId}] Uploading thumbnail...");
+                await serverConnection.UploadThumbnail(thumbnailPath, jobId, cancellationToken);
+                Logger.Log($"[JobId:{jobId}] Thumbnail uploaded successfully.");
+                return true;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                if (processStarted && !process.HasExited)
-                    process.Kill(true);
-
-                Logger.LogError($"[JobId:{info.RenderJob!.JobId}] Failed to render or upload thumbnail. Operation was canceled.");
+                Logger.LogError($"[JobId:{jobId}] Failed to render or upload thumbnail. Operation was canceled.");
                 throw;
             }
             catch (Exception ex)
             {
-                if (processStarted && !process.HasExited)
-                    process.Kill(true);
-
-                Logger.LogError(ex, $"[JobId:{info.RenderJob!.JobId}] Failed to render or upload thumbnail. Skipping thumbnail.");
+                Logger.LogError(ex, $"[JobId:{jobId}] Failed to render or upload thumbnail. Skipping thumbnail.");
                 return false;
             }
-
-            return true;
         }
     }
 }

@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+			 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+			 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+			 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+			 xmlns:vm="clr-namespace:ClientRenderer.GUI.ViewModels"
+			 xmlns:app="using:ClientRenderer.GUI"
+			 x:DataType="vm:RenderersPageViewModel"
+			 mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+			 x:Class="ClientRenderer.GUI.Views.RenderersPageView">
+	<Grid RowDefinitions="Auto,Auto,*" RowSpacing="16">
+		<TextBlock Grid.Row="0"
+				   Text="{Binding Source={x:Static app:App.Localizer}, Path=[Page.Renderers.Title]}"
+				   FontSize="24"
+				   FontWeight="SemiBold" />
+
+		<Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+			<StackPanel Spacing="4">
+				<TextBlock Text="{Binding ServerLabel}" FontSize="16" FontWeight="SemiBold" />
+				<TextBlock Text="{Binding Summary}" Opacity="0.75" TextWrapping="Wrap" />
+			</StackPanel>
+			<Button Grid.Column="1"
+					VerticalAlignment="Center"
+					Command="{Binding RefreshCommand}"
+					Content="{Binding Source={x:Static app:App.Localizer}, Path=[Page.Renderers.Refresh]}" />
+		</Grid>
+
+		<ScrollViewer Grid.Row="2">
+			<ItemsControl ItemsSource="{Binding Renderers}">
+				<ItemsControl.ItemsPanel>
+					<ItemsPanelTemplate>
+						<StackPanel Spacing="10" />
+					</ItemsPanelTemplate>
+				</ItemsControl.ItemsPanel>
+				<ItemsControl.ItemTemplate>
+					<DataTemplate x:DataType="vm:RendererItem">
+						<Border Padding="16" CornerRadius="12"
+								BorderThickness="1"
+								BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+							<Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+								<Ellipse Width="10" Height="10" VerticalAlignment="Center"
+										 Fill="{Binding StateBrush}" />
+								<StackPanel Grid.Column="1" Spacing="2">
+									<TextBlock Text="{Binding Name}"
+											   FontWeight="{Binding NameWeight}" />
+									<TextBlock Text="{Binding Details}" Opacity="0.75" />
+								</StackPanel>
+								<TextBlock Grid.Column="2" Text="{Binding State}" VerticalAlignment="Center" />
+							</Grid>
+						</Border>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+		</ScrollViewer>
+	</Grid>
+</UserControl>

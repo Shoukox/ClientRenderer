@@ -19,6 +19,15 @@ public static class AppStoragePaths
         return GetUserApplicationDataDirectoryCore();
     }
 
+    /// <summary>
+    /// Where <c>danser/</c> and <c>experimental-renderer/</c> live: the same root as settings and videos. Under
+    /// Velopack on Windows that is the installation root, not <c>current/</c>, which every update replaces.
+    /// </summary>
+    public static string GetBackendsDirectory()
+    {
+        return GetApplicationRootDirectory();
+    }
+
     public static string GetLogsDirectory()
     {
         return GetAppRootDirectory("logs");
@@ -34,6 +43,12 @@ public static class AppStoragePaths
     public static string GetSettingsDirectory()
     {
         return GetAppRootDirectory(SettingsDirectoryName);
+    }
+
+    /// <summary>Replays, <c>.osz</c> and <c>.osk</c> kept for the backends; everything in it can be downloaded again.</summary>
+    public static string GetDownloadsRootDirectory()
+    {
+        return GetAppRootDirectory(DownloadsDirectoryName);
     }
 
     public static string GetDownloadsDirectory(string subdirectoryName)

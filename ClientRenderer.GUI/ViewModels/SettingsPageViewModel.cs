@@ -3,9 +3,13 @@ using ClientRenderer.GUI.Configuration;
 using ClientRenderer.GUI.Services;
 using ClientRenderer.GUI.Services.Localization;
 using ClientRenderer.Logging;
+using ClientRenderer.Startup;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace ClientRenderer.GUI.ViewModels
 {
@@ -24,7 +28,9 @@ namespace ClientRenderer.GUI.ViewModels
             SupportedLanguages = _localizer.SupportedLanguages;
             LoadSettings();
             InitializeRunOnSystemStartupStatus();
+            UpdateBlockSleepStatus(BlockSleep && KeepAwakeSetting.Apply(BlockSleep));
             _localizer.LanguageChanged += (_, _) => RefreshLocalizedState();
+            _ = RefreshDownloadsSizeAsync();
         }
 
         public IReadOnlyList<SupportedLanguage> SupportedLanguages { get; }
@@ -47,6 +53,23 @@ namespace ClientRenderer.GUI.ViewModels
         [ObservableProperty]
         private bool _minimizeInsteadOfClosing;
 
+        [ObservableProperty]
+        private bool _blockSleep;
+
+        [ObservableProperty]
+        private string _blockSleepStatus = string.Empty;
+
+        public bool BlockSleepSupported => KeepAwakeSetting.IsSupported;
+
+        [ObservableProperty]
+        private string _downloadsStatus = string.Empty;
+
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(CleanDownloadsCommand))]
+        private bool _isCleaningDownloads;
+
+        private long _downloadsBytes;
+
         private void LoadSettings()
         {
             _isLoadingSettings = true;
@@ -54,6 +77,7 @@ namespace ClientRenderer.GUI.ViewModels
             var settings = _settingsProvider.Current;
             RunOnSystemStartup = settings.RunOnSystemStartup;
             MinimizeInsteadOfClosing = settings.MinimizeInsteadOfClosing;
+            BlockSleep = settings.BlockSleep;
             SelectedLanguage = SupportedLanguages.FirstOrDefault(x => x.Code == settings.Language) ?? SupportedLanguages.First();
 
             _isLoadingSettings = false;
@@ -131,8 +155,79 @@ namespace ClientRenderer.GUI.ViewModels
             _settingsProvider.Update(settings => settings.MinimizeInsteadOfClosing = value);
         }
 
+        partial void OnBlockSleepChanged(bool value)
+        {
+            if (_isLoadingSettings)
+                return;
+
+            _settingsProvider.Update(settings => settings.BlockSleep = value);
+            bool blocked = KeepAwakeSetting.Apply(value);
+            UpdateBlockSleepStatus(value && blocked);
+        }
+
+        /// <param name="blocked">The setting is on and sleep is really blocked.</param>
+        private void UpdateBlockSleepStatus(bool blocked)
+        {
+            BlockSleepStatus = BlockSleep && !blocked ? _localizer["Settings.BlockSleep.Unsupported"] : string.Empty;
+        }
+
+        private bool CanCleanDownloads() => !IsCleaningDownloads;
+
+        [RelayCommand(CanExecute = nameof(CanCleanDownloads))]
+        private async Task CleanDownloads()
+        {
+            // The running job reads its replay and archives from downloads.
+            if (RendererService.Instance.IsRenderingRightNow)
+            {
+                DownloadsStatus = _localizer["Settings.Downloads.Rendering"];
+                return;
+            }
+
+            IsCleaningDownloads = true;
+            try
+            {
+                DownloadsCleanupResult result = await Task.Run(DownloadsCleanup.Clean);
+                await RefreshDownloadsSizeAsync();
+                DownloadsStatus = result.SkippedFiles == 0
+                    ? string.Format(_localizer["Settings.Downloads.Cleaned"], FormatSize(result.FreedBytes))
+                    : string.Format(_localizer["Settings.Downloads.CleanedSkipped"], FormatSize(result.FreedBytes), result.SkippedFiles);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Failed to clean the downloads folder.");
+                DownloadsStatus = string.Format(_localizer["Settings.Downloads.Failed"], ex.Message);
+            }
+            finally
+            {
+                IsCleaningDownloads = false;
+            }
+        }
+
+        public string DownloadsSize => string.Format(_localizer["Settings.Downloads.Size"], FormatSize(_downloadsBytes));
+
+        private async Task RefreshDownloadsSizeAsync()
+        {
+            try
+            {
+                _downloadsBytes = await Task.Run(DownloadsCleanup.Size);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning($"Could not measure the downloads folder: {ex.Message}");
+            }
+
+            OnPropertyChanged(nameof(DownloadsSize));
+        }
+
+        private static string FormatSize(long bytes) => bytes >= 1024L * 1024 * 1024
+            ? $"{bytes / 1024.0 / 1024 / 1024:0.00} GB"
+            : $"{bytes / 1024.0 / 1024:0.0} MB";
+
         private void RefreshLocalizedState()
         {
+            UpdateBlockSleepStatus(global::ClientRenderer.Helpers.SleepBlocker.Shared.IsActive);
+            OnPropertyChanged(nameof(DownloadsSize));
+
             if (!StartupSettingSupported)
             {
                 StartupSettingStatus = _localizer["Settings.RunOnStartup.Unsupported"];

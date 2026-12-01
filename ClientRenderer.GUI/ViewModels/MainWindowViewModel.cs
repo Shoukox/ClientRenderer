@@ -14,17 +14,20 @@ namespace ClientRenderer.GUI.ViewModels
         [NotifyPropertyChangedFor(nameof(StatusPageIsActive))]
         [NotifyPropertyChangedFor(nameof(ConsolePageIsActive))]
         [NotifyPropertyChangedFor(nameof(SettingsPageIsActive))]
+        [NotifyPropertyChangedFor(nameof(RenderersPageIsActive))]
         private ViewModelBase _currentPage;
 
         private readonly HomePageViewModel _homePage = new();
         private readonly StatusPageViewModel _statusPage = StatusPageViewModel.Instance;
         private readonly ConsolePageViewModel _consolePage = ConsolePageViewModel.Instance;
         private readonly SettingsPageViewModel _settingsPage = new();
+        private readonly RenderersPageViewModel _renderersPage = new();
 
         public bool HomePageIsActive => CurrentPage == _homePage;
         public bool StatusPageIsActive => CurrentPage == _statusPage;
         public bool ConsolePageIsActive => CurrentPage == _consolePage;
         public bool SettingsPageIsActive => CurrentPage == _settingsPage;
+        public bool RenderersPageIsActive => CurrentPage == _renderersPage;
 
         public int LogoWidth => SideMenuExpanded ? 75 : 35;
 
@@ -56,6 +59,13 @@ namespace ClientRenderer.GUI.ViewModels
         private void GoToConsole()
         {
             CurrentPage = _consolePage;
+        }
+
+        [RelayCommand]
+        private void GoToRenderers()
+        {
+            CurrentPage = _renderersPage;
+            _renderersPage.RefreshCommand.Execute(null);
         }
 
         [RelayCommand]

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -135,6 +135,9 @@
   <data name="Tray.ExitConfirm.Message" xml:space="preserve">
     <value>Das Rendern ist noch nicht abgeschlossen. Möchten Sie den Vorgang wirklich beenden?</value>
   </data>
+  <data name="Render.InterruptConfirm.Message" xml:space="preserve">
+    <value>Ein Rendering läuft. Es wird gestoppt und der Auftrag zurück in die Warteschlange gestellt. Fortfahren?</value>
+  </data>
   <data name="Nav.Console" xml:space="preserve">
     <value>Konsole</value>
   </data>
@@ -231,6 +234,9 @@
   <data name="Updates.Failed" xml:space="preserve">
     <value>Updateprüfung fehlgeschlagen: {0}</value>
   </data>
+  <data name="Updates.Deferred" xml:space="preserve">
+    <value>Update {0} heruntergeladen. Es wird installiert, sobald das aktuelle Rendering endet.</value>
+  </data>
   <data name="Page.Status.State.Failed" xml:space="preserve">
     <value>Fehlgeschlagen</value>
   </data>
@@ -242,5 +248,74 @@
   </data>
   <data name="Page.Status.RestartApplication" xml:space="preserve">
     <value>App neustarten</value>
+  </data>
+  <data name="Settings.BlockSleep.Title" xml:space="preserve">
+    <value>Ruhezustand blockieren</value>
+  </data>
+  <data name="Settings.BlockSleep.Description" xml:space="preserve">
+    <value>Computer und Bildschirm wach halten, solange ClientRenderer läuft, damit er Aufträge annehmen kann. Während eines Renderings ist der Ruhezustand immer blockiert.</value>
+  </data>
+  <data name="Settings.BlockSleep.Unsupported" xml:space="preserve">
+    <value>Dieses System kann den Ruhezustand nicht blockieren (systemd-inhibit nicht gefunden).</value>
+  </data>
+  <data name="Settings.Downloads.Title" xml:space="preserve">
+    <value>Ordner downloads</value>
+  </data>
+  <data name="Settings.Downloads.Description" xml:space="preserve">
+    <value>Replays, Beatmap- und Skin-Archive vergangener Aufträge. Alles wird bei Bedarf erneut heruntergeladen oder neu erstellt.</value>
+  </data>
+  <data name="Settings.Downloads.Size" xml:space="preserve">
+    <value>Belegt {0}.</value>
+  </data>
+  <data name="Settings.Downloads.Clean" xml:space="preserve">
+    <value>Aufräumen</value>
+  </data>
+  <data name="Settings.Downloads.Cleaned" xml:space="preserve">
+    <value>{0} freigegeben.</value>
+  </data>
+  <data name="Settings.Downloads.CleanedSkipped" xml:space="preserve">
+    <value>{0} freigegeben. {1} Dateien werden verwendet und blieben erhalten.</value>
+  </data>
+  <data name="Settings.Downloads.Rendering" xml:space="preserve">
+    <value>Warte, bis das aktuelle Rendering endet.</value>
+  </data>
+  <data name="Settings.Downloads.Failed" xml:space="preserve">
+    <value>Aufräumen fehlgeschlagen: {0}</value>
+  </data>
+  <data name="Page.Renderers.Title" xml:space="preserve">
+    <value>Renderer</value>
+  </data>
+  <data name="Page.Renderers.Server" xml:space="preserve">
+    <value>Server: {0}</value>
+  </data>
+  <data name="Page.Renderers.Refresh" xml:space="preserve">
+    <value>Aktualisieren</value>
+  </data>
+  <data name="Page.Renderers.Online" xml:space="preserve">
+    <value>Online: {0}</value>
+  </data>
+  <data name="Page.Renderers.Empty" xml:space="preserve">
+    <value>Gerade ist kein Renderer online.</value>
+  </data>
+  <data name="Page.Renderers.Failed" xml:space="preserve">
+    <value>Renderer konnten nicht geladen werden: {0}</value>
+  </data>
+  <data name="Page.Renderers.Rendering" xml:space="preserve">
+    <value>Rendert Auftrag {0}</value>
+  </data>
+  <data name="Page.Renderers.Idle" xml:space="preserve">
+    <value>Frei</value>
+  </data>
+  <data name="Page.Renderers.Gpu" xml:space="preserve">
+    <value>GPU: {0}</value>
+  </data>
+  <data name="Page.Renderers.Score" xml:space="preserve">
+    <value>Leistung: {0}</value>
+  </data>
+  <data name="Page.Renderers.ThisRenderer" xml:space="preserve">
+    <value>dieser Renderer</value>
+  </data>
+  <data name="Nav.Renderers" xml:space="preserve">
+    <value>Renderer</value>
   </data>
 </root>

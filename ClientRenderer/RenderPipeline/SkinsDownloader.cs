@@ -1,71 +1,62 @@
 using ClientRenderer.Abstractions;
 using ClientRenderer.Logging;
 using ClientRenderer.Models;
+using ClientRenderer.RenderPipeline.Backends.Danser;
+using ClientRenderer.RenderPipeline.Skins;
 using ClientRenderer.Startup;
-using DanserWrapper;
-using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace ClientRenderer.RenderPipeline
 {
-    public class SkinsDownloader : ISkinsDownloader
+    /// <summary>
+    /// Pipeline stage: makes the job's skin available locally, downloading it from the server when needed, and points
+    /// the backend at it.
+    /// </summary>
+    public class SkinsDownloader(LocalSkinLibrary library) : ISkinsDownloader
     {
-        public async Task<bool> DownloadSkin(RenderPipelineInfo info, IServerConnection serverConnection)
+        public SkinsDownloader()
+            : this(new LocalSkinLibrary(Path.Combine(DanserGo.DanserGoDirectoryPath, "skins"), AppStoragePaths.GetDownloadsDirectory("skins")))
         {
-            try
-            {
-                string skinNameNoOsk = ToStableHash(info.RenderJob.RenderSettings.SkinName[..^4]);
-                string oskPath = Path.Combine(AppStoragePaths.GetDownloadsDirectory("skins"), skinNameNoOsk);
-                info.RenderJob.RenderSettings.Encoder = info.ChosenRenderingEncoder;
-                Logger.Log($"[JobId:{info.RenderJob!.JobId}] Using renderer encoder: {info.ChosenRenderingEncoder}");
-                if (info.RenderJob.RenderSettings.SkinName.EndsWith(".osk"))
-                {
-                    string skinDirectory = Path.Combine(DanserGo.DanserGoDirectoryPath, "skins", skinNameNoOsk);
-                    if (!Directory.Exists(skinDirectory))
-                    {
-                        string skinNameHex = Convert.ToHexString(Encoding.ASCII.GetBytes(info.RenderJob.RenderSettings.SkinName)) + ".osk";
-                        Logger.Log($"[JobId:{info.RenderJob!.JobId}] Skin: {info.RenderJob.RenderSettings.SkinName}. Downloading skin...");
-                        Stream skinAsStream = new MemoryStream(await serverConnection.DownloadSkin(skinNameHex));
-                        if (info.UseExperimentalRenderer)
-                        {
-                            using FileStream fs = new FileStream(oskPath, FileMode.Create, FileAccess.Write);
-                            await skinAsStream.CopyToAsync(fs);
-                            skinAsStream.Position = 0;
-                        }
-                        ZipFile.ExtractToDirectory(skinAsStream, skinDirectory);
-                        Logger.Log($"[JobId:{info.RenderJob!.JobId}] Skin extracted to: {skinDirectory}");
-                    }
-                    else
-                    {
-                        if (info.UseExperimentalRenderer)
-                        {
-                            if (File.Exists(oskPath))
-                            {
-                                File.Delete(oskPath);
-                            }
-                            ZipFile.CreateFromDirectory(skinDirectory, oskPath);
-                            Logger.Log($"[JobId:{info.RenderJob!.JobId}] Skin archive prepared for experimental renderer: {oskPath}");
-                        }
-                        Logger.Log($"[JobId:{info.RenderJob!.JobId}] Skin already exists locally: {info.RenderJob.RenderSettings.SkinName}");
-                    }
-                    info.HashedSkinName = skinNameNoOsk;
-                }
-
-                info.SkinOskPath = oskPath;
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError(ex, $"[JobId:{info.RenderJob!.JobId}] Failed to prepare skin: {info.RenderJob.RenderSettings.SkinName}");
-                throw;
-            }
         }
 
-        private static string ToStableHash(string value)
+        public async Task DownloadSkin(RenderPipelineInfo info, IServerConnection serverConnection, CancellationToken cancellationToken)
         {
-            byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-            return Convert.ToHexString(hash)[..16].ToLowerInvariant();
+            int jobId = info.RenderJob.JobId;
+            string skinName = info.RenderJob.RenderSettings.SkinName;
+            info.RenderJob.RenderSettings.Encoder = info.ChosenRenderingEncoder;
+            Logger.Log($"[JobId:{jobId}] Using renderer encoder: {info.ChosenRenderingEncoder}");
+
+            // SkinName is "default" (the backends' built-in skin) or a server skin file name ending in .osk.
+            if (!skinName.EndsWith(".osk", StringComparison.OrdinalIgnoreCase))
+            {
+                info.SkinOskPath = string.Empty;
+                return;
+            }
+
+            try
+            {
+                string id = LocalSkinLibrary.IdOf(skinName);
+                if (library.Contains(id))
+                {
+                    Logger.Log($"[JobId:{jobId}] Skin already exists locally: {skinName}");
+                }
+                else
+                {
+                    // On the server the file is HEX(ASCII(SkinName)) with ".osk" once more.
+                    string serverFileName = Convert.ToHexString(Encoding.ASCII.GetBytes(skinName)) + ".osk";
+                    Logger.Log($"[JobId:{jobId}] Skin: {skinName}. Downloading skin...");
+                    library.Install(id, await serverConnection.DownloadSkin(serverFileName, cancellationToken));
+                    Logger.Log($"[JobId:{jobId}] Skin extracted to: {library.DirectoryOf(id)}");
+                }
+
+                info.HashedSkinName = id;
+                info.SkinOskPath = info.Backend.NeedsArchives ? library.EnsureArchive(id) : library.ArchiveOf(id);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                Logger.LogError(ex, $"[JobId:{jobId}] Failed to prepare skin: {skinName}");
+                throw;
+            }
         }
     }
 }

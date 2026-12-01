@@ -1,3 +1,4 @@
+using ClientRenderer.Startup;
 using Avalonia.Media;
 using Avalonia.Threading;
 using ClientRenderer.GUI.Helpers;
@@ -143,6 +144,9 @@ namespace ClientRenderer.GUI.ViewModels
             if (IsRestarting || IsCheckingForUpdates)
                 return;
 
+            if (!await RenderInterruption.ConfirmAsync())
+                return;
+
             IsRestarting = true;
             clearRestartFeedback();
 
@@ -182,14 +186,15 @@ namespace ClientRenderer.GUI.ViewModels
 
             switch (result)
             {
-                case UpdateCheckResult.NoUpdates:
-                case UpdateCheckResult.SkippedNotInstalled:
+                case AppUpdateResult.NoUpdates:
+                case AppUpdateResult.NotInstalled:
+                case AppUpdateResult.Deferred:
                     await showUpdateFeedbackAsync("i", Brushes.Goldenrod);
                     break;
-                case UpdateCheckResult.Failed:
+                case AppUpdateResult.Failed:
                     await showUpdateFeedbackAsync("✕", Brushes.IndianRed);
                     break;
-                case UpdateCheckResult.Busy:
+                case AppUpdateResult.Busy:
                     await showUpdateFeedbackAsync("…", Brushes.Goldenrod);
                     break;
             }
@@ -233,10 +238,10 @@ namespace ClientRenderer.GUI.ViewModels
         }
 
         [RelayCommand]
-        private void RestartApplication()
+        private async Task RestartApplication()
         {
             Logger.Log("Application restart requested from status page.");
-            ApplicationRestartHelper.RestartApplication();
+            await ApplicationRestartHelper.RestartApplicationAsync();
         }
 
         [RelayCommand]

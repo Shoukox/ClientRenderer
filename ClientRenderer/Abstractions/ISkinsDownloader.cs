@@ -4,5 +4,6 @@ namespace ClientRenderer.Abstractions;
 
 public interface ISkinsDownloader
 {
-    Task<bool> DownloadSkin(RenderPipelineInfo info, IServerConnection serverConnection);
+    /// <summary>Throws <see cref="RenderPipeline.RenderJobFailedException"/> (or any exception) when the job cannot go on.</summary>
+    Task DownloadSkin(RenderPipelineInfo info, IServerConnection serverConnection, CancellationToken cancellationToken);
 }
