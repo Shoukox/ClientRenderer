@@ -255,6 +255,9 @@
 - После выхода релиза нужно поднять `ClientRenderer:LatestVersion` в `SosuWeb.Render` (другой репозиторий) и
   пересобрать его образ. Только это заставляет работающие рендереры обновиться. Подробнее в `SosuWeb/AGENTS.md`.
 - `ClientRenderer.GUI/publish-update-commands.txt` устарел, актуальны только скрипты в `scripts/`.
+- `scripts/publish-linux-release.sh` — bash-версия обоих `.ps1` для Linux (без PowerShell): те же `packId`, каналы,
+  папки вывода, имена `SHA256SUMS-linux*.txt` и проверка совпадения имён CLI с GUI. CI его не вызывает, поэтому
+  меняя `.ps1` или `release.yml`, правь и его.
 
 ## Секреты
 

@@ -161,18 +161,21 @@ dotnet tool install --global vpk --version 1.2.161
 powershell -ExecutionPolicy Bypass -File .\scripts\publish-gui-release.ps1 -Version 2.0.10
 ```
 
-On Linux, install `squashfs-tools` for AppImage packaging and run the same
-script with the Linux runtime and channel:
+On Linux, install `squashfs-tools` for AppImage packaging and run the bash
+script, which needs no PowerShell. It packs the GUI (`release-assets/`) and
+the self-contained CLI (`release-assets-cli/`) with the same packIds,
+channels and checksum files as the CI job; add `gui` or `cli` to pack only one:
 
 ```bash
-sudo apt-get install squashfs-tools
+sudo apt-get install squashfs-tools   # Arch: sudo pacman -S squashfs-tools
 dotnet tool install --global vpk --version 1.2.161
-pwsh ./scripts/publish-gui-release.ps1 -Version 2.0.10 -Runtime linux-x64 -Channel linux -MainExecutable ClientRenderer.GUI
+./scripts/publish-linux-release.sh 2.0.10
 ```
 
-The CLI is packed by its own script (self-contained, output in `release-assets-cli/`):
+With PowerShell installed, the `.ps1` scripts work on Linux too:
 
 ```bash
+pwsh ./scripts/publish-gui-release.ps1 -Version 2.0.10 -Runtime linux-x64 -Channel linux -MainExecutable ClientRenderer.GUI
 pwsh ./scripts/publish-cli-release.ps1 -Version 2.0.10 -Runtime linux-x64
 ```
 
