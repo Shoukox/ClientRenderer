@@ -48,8 +48,10 @@ catch (InvalidOperationException e)
 catch (Exception e)
 {
     Logger.LogError(e, "Unhandled CLI exception");
-    File.WriteAllText("error.txt", $"Crash: {e}");
-    Logger.LogError("Unhandled CLI exception was written to error.txt.");
+    string crashReport = AppStoragePaths.GetCrashReportFilePath();
+    Directory.CreateDirectory(Path.GetDirectoryName(crashReport)!);
+    File.WriteAllText(crashReport, $"Crash: {e}");
+    Logger.LogError($"Unhandled CLI exception was written to {crashReport}.");
 }
 finally
 {

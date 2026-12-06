@@ -1,6 +1,7 @@
 using ClientRenderer.Startup;
 using Avalonia.Media;
 using Avalonia.Threading;
+using ClientRenderer.GUI.Configuration;
 using ClientRenderer.GUI.Helpers;
 using ClientRenderer.GUI.Services;
 using ClientRenderer.GUI.Services.Localization;
@@ -8,7 +9,6 @@ using ClientRenderer.Logging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Threading;
@@ -23,6 +23,11 @@ namespace ClientRenderer.GUI.ViewModels
         private readonly LocalizationService _localizer = App.Localizer;
         private readonly RendererService _rendererService = RendererService.Instance;
         private readonly UpdateService _updateService = UpdateService.Instance;
+
+        /// <summary>How long the restart button waits for the renderer to connect before showing it as still starting.</summary>
+        private static readonly TimeSpan RendererStartTimeout = TimeSpan.FromSeconds(30);
+
+        private SettingsFileWatcher? _settingsFileWatcher;
         private CancellationTokenSource? _restartFeedbackCts;
         private CancellationTokenSource? _updateFeedbackCts;
 
@@ -154,19 +159,21 @@ namespace ClientRenderer.GUI.ViewModels
             {
                 ConsolePageViewModel.Instance.Clear();
                 Logger.Log("Renderer service restart requested from status page.");
-                await _rendererService.RestartAsync(waitForOnline: true);
+                RendererServiceState state = await _rendererService.RestartAsync(RendererStartTimeout);
 
-                var currentStatus = _rendererService.Status.State;
-                if (currentStatus == RendererServiceState.Online)
-                    await showRestartFeedbackAsync("✓", Brushes.LimeGreen);
-                else
-                    await showRestartFeedbackAsync("✕", Brushes.IndianRed);
+                // Still starting: the server is unreachable or the backends are downloading. The status above follows it.
+                await (state switch
+                {
+                    RendererServiceState.Online => showRestartFeedbackAsync("✓", Brushes.LimeGreen),
+                    RendererServiceState.Starting => showRestartFeedbackAsync("…", Brushes.Goldenrod),
+                    _ => showRestartFeedbackAsync("✕", Brushes.IndianRed)
+                });
             }
             catch (Exception ex)
             {
+                // Rethrowing from a command would crash the app.
                 Logger.LogError(ex, "Renderer service restart failed.");
                 await showRestartFeedbackAsync("✕", Brushes.IndianRed);
-                throw;
             }
             finally
             {
@@ -203,38 +210,38 @@ namespace ClientRenderer.GUI.ViewModels
         [RelayCommand]
         private void OpenSettingsFolder()
         {
-            Directory.CreateDirectory(App.SettingsProvider.RendererSettingsDirectory);
-            Logger.Log($"Opening settings folder: {App.SettingsProvider.RendererSettingsDirectory}");
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = App.SettingsProvider.RendererSettingsDirectory,
-                UseShellExecute = true
-            });
+            string directory = AppStoragePaths.GetSettingsDirectory();
+            Directory.CreateDirectory(directory);
+            Logger.Log($"Opening settings folder: {directory}");
+            ShellOpener.TryOpen(directory);
         }
 
+        /// <summary>Opens the GUI's <c>settings.json</c>; once it is saved with new values the app restarts to apply them.</summary>
         [RelayCommand]
-        private async Task OpenClientRendererSettings()
+        private void OpenClientRendererSettings()
         {
             try
             {
+                // The file exists and holds every field, including the defaults.
                 App.SettingsProvider.Save();
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Failed to save settings before opening the client settings file.");
+                return;
             }
 
-            // Logger.Log($"Opening client settings file: {App.SettingsProvider.FilePath}");
-            // Process? process = Process.Start(new ProcessStartInfo
-            // {
-            //     FileName = App.SettingsProvider.FilePath,
-            //     UseShellExecute = true
-            // });
-            //
-            // if (process is not null)
-            //     await process.WaitForExitAsync();
-            //
-            // ApplicationRestartHelper.RestartApplication();
+            try
+            {
+                _settingsFileWatcher ??= new SettingsFileWatcher(App.SettingsProvider, ApplicationRestartHelper.RestartApplicationAsync);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Could not watch the settings file. Restart the application after editing it.");
+            }
+
+            Logger.Log($"Opening client settings file: {App.SettingsProvider.FilePath}. Save it to apply the changes.");
+            ShellOpener.TryOpen(App.SettingsProvider.FilePath);
         }
 
         [RelayCommand]
@@ -247,13 +254,10 @@ namespace ClientRenderer.GUI.ViewModels
         [RelayCommand]
         private void OpenLogsFolder()
         {
-            Directory.CreateDirectory(Logger.LogsDirectory);
-            Logger.Log($"Opening logs folder: {Logger.LogsDirectory}");
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = Logger.LogsDirectory,
-                UseShellExecute = true
-            });
+            string directory = AppStoragePaths.GetLogsDirectory();
+            Directory.CreateDirectory(directory);
+            Logger.Log($"Opening logs folder: {directory}");
+            ShellOpener.TryOpen(directory);
         }
 
         private void clearRestartFeedback()

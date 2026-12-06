@@ -7,15 +7,19 @@ namespace ClientRenderer.RenderPipeline.Beatmapsets;
 internal static class BeatmapHashes
 {
     public static bool DirectoryContains(string directoryPath, string beatmapHash)
+        => FileIn(directoryPath, beatmapHash) is not null;
+
+    /// <summary>The path of the <c>.osu</c> file with this hash in the folder, or null.</summary>
+    public static string? FileIn(string directoryPath, string beatmapHash)
     {
         foreach (string path in Directory.EnumerateFiles(directoryPath, "*.osu", SearchOption.AllDirectories))
         {
             using FileStream file = File.OpenRead(path);
             if (Matches(file, beatmapHash))
-                return true;
+                return path;
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>Throws <see cref="InvalidDataException"/> when the archive is not a valid zip.</summary>

@@ -6,7 +6,6 @@ using ClientRenderer.Startup;
 using OsuApi.BanchoV2;
 using OsuApi.BanchoV2.Clients.Beatmaps.HttpIO;
 using OsuApi.BanchoV2.Users.Models;
-using OsuParsers.Decoders;
 using OsuParsers.Replays;
 
 namespace ClientRenderer.Render;
@@ -22,7 +21,7 @@ public class ReplaysDownloader : IReplaysDownloader
 
     public Replay DecodeReplay(byte[] replayBytes)
     {
-        return ReplayDecoder.Decode(new MemoryStream(replayBytes));
+        return ReplayFiles.Decode(ReplayFiles.NormalizeLifeBar(replayBytes));
     }
 
     public async Task DownloadReplay(RenderPipelineInfo info, IServerConnection serverConnection, CancellationToken cancellationToken)
@@ -37,8 +36,11 @@ public class ReplaysDownloader : IReplaysDownloader
         {
             await serverConnection.ReportRenderingProgress(info.RenderJob!.JobId, RenderProgress.DownloadingReplay, cancellationToken);
             Logger.Log($"[JobId:{info.RenderJob!.JobId}] Downloading replay...");
-            info.ReplayAsBytes = await serverConnection.DownloadReplay(info.RenderJob!.JobId, cancellationToken);
-            Replay replay = DecodeReplay(info.ReplayAsBytes);
+            // The backends read the saved file too, so they get the same copy the decoder can read: osu!lazer's
+            // decimal life bar times rounded to whole milliseconds, everything else byte for byte.
+            info.ReplayAsBytes = ReplayFiles.NormalizeLifeBar(
+                await serverConnection.DownloadReplay(info.RenderJob!.JobId, cancellationToken));
+            Replay replay = ReplayFiles.Decode(info.ReplayAsBytes);
             info.DecodedReplay = replay;
             info.RenderJob.PlayerName = replay.PlayerName;
             info.BeatmapHash = replay.BeatmapMD5Hash;

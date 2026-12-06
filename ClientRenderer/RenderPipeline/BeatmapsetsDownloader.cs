@@ -41,6 +41,7 @@ public class BeatmapsetsDownloader(LocalBeatmapLibrary library, BeatmapsetMirror
                 Logger.Log($"[JobId:{jobId}] Beatmapset archive created for {info.Backend.Name}: {info.BeatmapsetOszPath}");
             }
 
+            NameTheMap(info, beatmapHash);
             return;
         }
 
@@ -57,6 +58,26 @@ public class BeatmapsetsDownloader(LocalBeatmapLibrary library, BeatmapsetMirror
             await using FileStream file = new FileStream(info.BeatmapsetOszPath, FileMode.Create, FileAccess.Write);
             await archive.CopyToAsync(file);
             Logger.Log($"[JobId:{jobId}] Beatmapset archive saved for {info.Backend.Name}: {info.BeatmapsetOszPath}");
+        }
+
+        NameTheMap(info, beatmapHash);
+    }
+
+    /// <summary>
+    /// Only danser-go prints the map's name, so without this every render by the experimental renderer (other modes,
+    /// autoplay, and anyone who chose it) reached the site as "Unknown".
+    /// </summary>
+    private void NameTheMap(RenderPipelineInfo info, string beatmapHash)
+    {
+        try
+        {
+            if (library.NameOf(beatmapHash) is { } name)
+                info.RenderJob.MapName = name;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The name is a nicety: the render goes on without it.
+            Logger.LogError(ex, $"[JobId:{info.RenderJob.JobId}] Could not read the beatmap's name.");
         }
     }
 }

@@ -70,6 +70,31 @@ public sealed class LocalBeatmapLibraryTests : IDisposable
         Assert.Empty(Directory.GetDirectories(_songs));
     }
 
+    [Fact]
+    public void AnInstalledBeatmapIsNamedLikeDanserNamesIt()
+    {
+        const string insane = "osu file format v14\r\n\r\n[General]\r\nAudioFilename: audio.mp3\r\n\r\n" +
+                              "[Metadata]\r\nTitle:Someone Special\r\nTitleUnicode:Someone Special\r\n" +
+                              "Artist:tomatoism\r\nArtistUnicode:tomatoism\r\nCreator:mapper\r\n" +
+                              "Version:Expert\r\n\r\n[Difficulty]\r\nVersion:not this one\r\n";
+        string hash = BeatmapArchives.HashOf(insane);
+
+        Library.Install(hash, new MemoryStream(BeatmapArchives.Set("[Metadata]\nTitle:Other\nVersion:Easy", insane)));
+
+        Assert.Equal("tomatoism - Someone Special [Expert]", Library.NameOf(hash));
+    }
+
+    [Fact]
+    public void ABeatmapWithoutATitleOrNotInstalledHasNoName()
+    {
+        string untitled = "[Metadata]\nArtist:someone\nVersion:Hard";
+        string hash = BeatmapArchives.HashOf(untitled);
+        Library.Install(hash, new MemoryStream(BeatmapArchives.Set(untitled)));
+
+        Assert.Null(Library.NameOf(hash));
+        Assert.Null(Library.NameOf(BeatmapArchives.HashOf("never installed")));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_songs))

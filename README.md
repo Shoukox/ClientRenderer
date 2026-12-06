@@ -189,7 +189,9 @@ directory and exits until they are populated.
 
 On Linux/AppImage, this directory is stored at
 `~/.local/share/ClientRenderer/settings`; the AppImage itself is mounted
-read-only.
+read-only. A Debug build keeps everything (`settings/`, the GUI's `settings.json`, `logs/`, `videos/`,
+`downloads/`, `danser/`, `experimental-renderer/`) in its build folder instead, e.g.
+`ClientRenderer.GUI/bin/Debug/net9.0/settings`, and downloads its own copy of the backends.
 
 ```text
 settings/

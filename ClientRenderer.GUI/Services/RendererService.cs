@@ -67,7 +67,11 @@ namespace ClientRenderer.GUI.Services
             }
         }
 
-        public async Task RestartAsync(bool waitForOnline = true)
+        /// <summary>
+        /// Restarts the renderer and waits until it is no longer starting, or <paramref name="startTimeout"/> runs out:
+        /// with the server down it never connects. Returns the state at that moment.
+        /// </summary>
+        public async Task<RendererServiceState> RestartAsync(TimeSpan startTimeout)
         {
             await _restartGate.WaitAsync().ConfigureAwait(false);
             try
@@ -86,18 +90,18 @@ namespace ClientRenderer.GUI.Services
                 Logger.Log("Renderer service stopped. Restarting...");
                 _ = RunTask(encoder, serverUrl);
 
-                if (waitForOnline)
+                DateTime deadline = DateTime.UtcNow + startTimeout;
+                while (_state == RendererServiceState.Starting && DateTime.UtcNow < deadline)
                 {
-                    while (_state is not RendererServiceState.Online and not RendererServiceState.Failed)
+                    await Task.Delay(500).ConfigureAwait(false);
+                    lock (_sync)
                     {
-                        await Task.Delay(500).ConfigureAwait(false);
-                        lock (_sync)
-                        {
-                            if (_disposed)
-                                return;
-                        }
+                        if (_disposed)
+                            break;
                     }
                 }
+
+                return _state;
             }
             finally
             {

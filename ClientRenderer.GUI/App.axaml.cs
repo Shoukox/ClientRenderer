@@ -29,7 +29,7 @@ namespace ClientRenderer.GUI
         internal static SingleInstanceManager? SingleInstance { get; set; }
 
         public static AppSettingsProvider SettingsProvider { get; } = new(
-            AppStoragePaths.GetUserApplicationDataDirectory());
+            AppStoragePaths.GetGuiSettingsDirectory());
 
         public static LocalizationService Localizer { get; } = new();
 

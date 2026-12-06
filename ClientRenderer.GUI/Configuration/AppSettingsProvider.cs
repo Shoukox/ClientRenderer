@@ -17,11 +17,34 @@ namespace ClientRenderer.GUI.Configuration
         private readonly string _directoryPath = directoryPath ?? throw new ArgumentNullException(nameof(directoryPath));
 
         public const string ConfigFileName = "settings.json";
-        public readonly string RendererSettingsDirectory = AppStoragePaths.GetSettingsDirectory();
 
         public string FilePath => Path.Combine(_directoryPath, ConfigFileName);
 
         public Settings Current { get; private set; } = new();
+
+        /// <summary>
+        /// Reads the file as it is now and leaves it alone; false while it is missing or not valid JSON (someone may
+        /// be in the middle of editing it). <see cref="Load"/> would replace an invalid file with defaults.
+        /// </summary>
+        public bool TryReadFile(out Settings settings)
+        {
+            settings = new Settings();
+            try
+            {
+                if (!File.Exists(FilePath))
+                    return false;
+
+                settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), SerializerOptions) ?? new Settings();
+                return true;
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
+        public bool IsCurrent(Settings settings) =>
+            JsonSerializer.Serialize(settings, SerializerOptions) == JsonSerializer.Serialize(Current, SerializerOptions);
 
         public Settings Load()
         {

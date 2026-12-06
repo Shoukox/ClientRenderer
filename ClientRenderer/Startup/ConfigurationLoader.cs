@@ -8,20 +8,18 @@ namespace ClientRenderer.Startup;
 
 public sealed class ConfigurationLoader : IConfigurationLoader
 {
-    private const string SettingsDirectoryName = "settings";
-
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     
     private StrongBox<bool> CheckFailed = new  StrongBox<bool>(false);
     public async Task<AppConfiguration> LoadAsync()
     {
-        string legacySettingsDirectory = Path.Combine(AppContext.BaseDirectory, SettingsDirectoryName);
+        string legacySettingsDirectory = AppStoragePaths.GetLegacySettingsDirectory();
         string settingsDirectory = AppStoragePaths.GetSettingsDirectory();
         Directory.CreateDirectory(settingsDirectory);
         Logger.Log($"Using renderer settings directory: {settingsDirectory}");
         MigrateLegacySettingsDirectory(legacySettingsDirectory, settingsDirectory);
 
-        string cookieFile = Path.Combine(settingsDirectory, "cookie.txt");
+        string cookieFile = AppStoragePaths.GetCookieFilePath();
         if (!File.Exists(cookieFile))
         {
             await File.WriteAllTextAsync(cookieFile, "INSERT YOUR OSU-SESSION COOKIE HERE");
@@ -37,7 +35,7 @@ public sealed class ConfigurationLoader : IConfigurationLoader
             await ValidateOsuSessionCookie(osuSessionCookie); 
         }
 
-        string osuApiConfigFilePath = Path.Combine(settingsDirectory, "osu-api.json");
+        string osuApiConfigFilePath = AppStoragePaths.GetOsuApiConfigFilePath();
         var osuApiConfig = await ReadOrCreateJson(
             osuApiConfigFilePath,
             new OsuApiV2Configuration(),
@@ -48,7 +46,7 @@ public sealed class ConfigurationLoader : IConfigurationLoader
             CheckFailed.Value = true;
         }
 
-        string rendererSettingsFilePath = Path.Combine(settingsDirectory, "renderer-settings.json");
+        string rendererSettingsFilePath = AppStoragePaths.GetRendererSettingsFilePath();
         var rendererCredentials = await ReadOrCreateJson(
             rendererSettingsFilePath,
             new RendererCredentials(),
@@ -112,7 +110,7 @@ public sealed class ConfigurationLoader : IConfigurationLoader
         if (!response.IsSuccessStatusCode)
         {
             Logger.LogError($"osu_session validation failed with {(int)response.StatusCode} {response.StatusCode}.");
-            throw new InvalidOperationException("Invalid/expired osu_session cookie. Re-login on osu website and update settings/cookie.txt.");
+            throw new InvalidOperationException($"Invalid/expired osu_session cookie. Re-login on osu website and update {AppStoragePaths.GetCookieFilePath()}.");
         }
 
         Logger.Log("Your osu_session cookie is OK.");

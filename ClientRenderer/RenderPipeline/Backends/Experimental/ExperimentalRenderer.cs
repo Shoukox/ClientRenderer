@@ -6,8 +6,9 @@ namespace ClientRenderer.RenderPipeline.Backends.Experimental
 {
     public static class ExperimentalRenderer
     {
-        public static string ExperimentalRendererPath = Path.Combine(AppStoragePaths.GetBackendsDirectory(), "experimental-renderer", "osu-replay-viewer");
-        public readonly static string ExperimentalRendererDirectoryPath = Path.GetDirectoryName(ExperimentalRendererPath)!;
+        public static readonly string ExperimentalRendererDirectoryPath = AppStoragePaths.GetExperimentalRendererDirectory();
+        public static readonly string ExperimentalRendererPath = Path.Combine(ExperimentalRendererDirectoryPath,
+            OperatingSystem.IsWindows() ? "osu-replay-viewer.exe" : "osu-replay-viewer");
         public static string FfmpegDirectoryPath => Path.Combine(ExperimentalRendererDirectoryPath, "ffmpeg");
         public static string FfmpegPath => ResolveToolPath("ffmpeg");
         public static string FfprobePath => ResolveToolPath("ffprobe");
@@ -28,16 +29,6 @@ namespace ClientRenderer.RenderPipeline.Backends.Experimental
             return File.Exists(bundledPath) ? bundledPath : executableName;
         }
 
-        public static void AdjustExperimentalRendererPath(OperatingSystem operatingSystem)
-        {
-            if (operatingSystem.Platform == PlatformID.Win32NT)
-            {
-                if (!ExperimentalRendererPath.EndsWith(".exe"))
-                {
-                    ExperimentalRendererPath += ".exe";
-                }
-            }
-        }
         public static void AdjustConfig(ExperimentalRendererConfiguration configuration)
         {
             File.WriteAllText(ConfigPath, JsonConvert.SerializeObject(configuration, Formatting.Indented));

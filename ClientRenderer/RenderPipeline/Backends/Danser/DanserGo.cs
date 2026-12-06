@@ -6,8 +6,9 @@ namespace ClientRenderer.RenderPipeline.Backends.Danser;
 
 public static class DanserGo
 {
-    public static string DanserGoPath = Path.Combine(AppStoragePaths.GetBackendsDirectory(), "danser", "danser-cli");
-    public readonly static string DanserGoDirectoryPath = Path.GetDirectoryName(DanserGoPath)!;
+    public static readonly string DanserGoDirectoryPath = AppStoragePaths.GetDanserDirectory();
+    public static readonly string DanserGoPath =
+        Path.Combine(DanserGoDirectoryPath, OperatingSystem.IsWindows() ? "danser-cli.exe" : "danser-cli");
     public readonly static string VideosPath = Path.Combine(DanserGoDirectoryPath, "videos");
     public readonly static string ScreenshotsPath = Path.Combine(DanserGoDirectoryPath, "screenshots");
     public readonly static string SongsPath = Path.Combine(DanserGoDirectoryPath, "songs");
@@ -112,17 +113,6 @@ public static class DanserGo
         json["RefreshToken"] = string.Empty;
 
         File.WriteAllText(configPath, JsonConvert.SerializeObject(json, Formatting.Indented));
-    }
-
-    public static void AdjustDanserGoPath(OperatingSystem operatingSystem)
-    {
-        if (operatingSystem.Platform == PlatformID.Win32NT)
-        {
-            if (!DanserGoPath.EndsWith(".exe"))
-            {
-                DanserGoPath += ".exe";
-            }
-        }
     }
 
     public static bool DanserExists() => File.Exists(DanserGoPath);

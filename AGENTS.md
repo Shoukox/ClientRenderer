@@ -115,8 +115,11 @@
 
 ## Пути хранения
 
-Корни задаёт только `Startup/AppStoragePaths.cs`, пути не хардкодь. Бэкенды берут свой корень из
-`AppStoragePaths.GetBackendsDirectory()`.
+Все пути, которые приложение читает или пишет, задаёт только `Startup/AppStoragePaths.cs`: папка данных, файлы
+настроек, логи, `error.txt` CLI, видео, загрузки, папки бэкендов (`GetDanserDirectory`,
+`GetExperimentalRendererDirectory`), шаблон `default.json` рядом с бинарником и временные файлы. Не собирай путь
+от `AppContext.BaseDirectory`, `Path.GetTempPath()` или текущей папки в другом месте. Внутри своей папки бэкенд
+строит пути сам (`danser/songs`, `experimental-renderer/ffmpeg`).
 
 - Linux: всё лежит в `$XDG_DATA_HOME/ClientRenderer` или `~/.local/share/ClientRenderer` (`settings/`, `logs/`,
   `videos/`, `downloads/`, `danser/`, `experimental-renderer/`, `settings.json` GUI). AppImage смонтирован read-only.
@@ -124,6 +127,10 @@
   Velopack-установки (без Velopack в `AppContext.BaseDirectory`). Не клади ничего в `current/`: Velopack заменяет
   эту папку целиком при каждом обновлении (раньше там лежали бэкенды, и карты и скины danser пропадали с каждым
   обновлением). `settings.json` GUI лежит в `%LocalAppData%\ClientRenderer`.
+- Debug-сборка держит всё в папке сборки (`AppContext.BaseDirectory`, например `ClientRenderer.GUI/bin/Debug/net9.0`):
+  `settings/`, `settings.json` GUI, `logs/`, `videos/`, `downloads/`, `danser/`, `experimental-renderer/`. Поэтому
+  локальная сборка не трогает данные установленного приложения, а бэкенды скачивает себе заново. Временные архивы
+  бэкендов в любой сборке идут в системную временную папку.
 - `ConfigurationLoader` один раз переносит старые `BaseDirectory/settings` на новое место. Если файлов настроек
   нет, он создаёт заготовки и бросает `InvalidOperationException` («Set up the app»).
 
@@ -166,8 +173,7 @@
 - Локализация лежит в `Services/Localization/Strings.resx` / `.de.resx` / `.ru.resx`. В XAML строка берётся как
   `{Binding Source={x:Static app:App.Localizer}, Path=[Key]}`, в коде как `App.Localizer["Key"]`. Отсутствующий
   ключ молча возвращает сам ключ и сборку не ломает, поэтому новые ключи добавляй во все три файла.
-- `RendererService` и `UpdateService` синглтоны (`.Instance`). Смена настроек сервера или энкодера идёт через
-  `RendererService.RestartAsync`.
+- `RendererService` и `UpdateService` синглтоны (`.Instance`).
 - Всё, что может прервать рендер (крестик окна, выход из трея, перезапуск приложения и сервиса), сначала спрашивает
   `Services/RenderInterruption.ConfirmAsync`: без рендера сразу да, во время рендера диалог. Потом
   `RendererService.StopAsync`, и воркер возвращает задачу в очередь. Окно закрывается по схеме «отменить закрытие,
@@ -181,6 +187,17 @@
   эти файлы. Занятые файлы пропускаются и считаются.
 - Окно одно на систему (`SingleInstanceManager`, named pipe). С аргументом `--startup` приложение стартует
   свёрнутым в трей.
+- Папки и файлы для пользователя открывает только `Helpers/ShellOpener.TryOpen`: Explorer или приложение файла на
+  Windows (без ассоциации `.json` открывается в Notepad), `xdg-open` на Linux. Он не бросает исключений: исключение
+  из команды кнопки (`[RelayCommand]`) роняет приложение, обработчика на диспетчере нет.
+- `DefaultEncoder` и `ServerUrl` меняются только в `settings.json` GUI (кнопка на странице статуса). Дождаться,
+  пока редактор закроется, нельзя: `xdg-open` и упакованный Notepad возвращаются сразу. Поэтому
+  `Configuration/SettingsFileWatcher` следит за файлом, а когда его сохраняют с новыми корректными значениями,
+  применяет их и перезапускает приложение. Невалидный JSON пропускается.
+- Перезапуск приложения (`ApplicationRestartHelper`) из AppImage стартует сам `$APPIMAGE`, а не бинарник из его
+  временного монтирования, и убирает `--startup`, чтобы окно не вернулось скрытым в трей.
+- «Перезапустить сервис рендера» ждёт подключения не дольше 30 с (`RendererService.RestartAsync`): при недоступном
+  сервере статус остаётся «Запуск» бесконечно. Если время вышло, кнопка показывает «…».
 
 ## Обновления
 

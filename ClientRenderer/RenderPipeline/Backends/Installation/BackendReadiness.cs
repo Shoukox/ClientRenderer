@@ -2,6 +2,7 @@ using ClientRenderer.Helpers;
 using ClientRenderer.Logging;
 using ClientRenderer.RenderPipeline.Tools;
 using ClientRenderer.RenderPipeline.Backends.Danser;
+using ClientRenderer.Startup;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -21,19 +22,11 @@ internal sealed record BackendDirectories(
     public string DanserExecutable => Path.Combine(Danser, DanserExecutableName);
     public string ExperimentalRendererExecutable => Path.Combine(ExperimentalRenderer, ExperimentalRendererExecutableName);
 
-    public static BackendDirectories Default
-    {
-        get
-        {
-            DanserGo.AdjustDanserGoPath(Environment.OSVersion);
-            ExperimentalPaths.AdjustExperimentalRendererPath(Environment.OSVersion);
-            return new BackendDirectories(
-                DanserGo.DanserGoDirectoryPath, Path.GetFileName(DanserGo.DanserGoPath),
-                ExperimentalPaths.ExperimentalRendererDirectoryPath,
-                Path.GetFileName(ExperimentalPaths.ExperimentalRendererPath),
-                Path.Combine(AppContext.BaseDirectory, "default.json"));
-        }
-    }
+    public static BackendDirectories Default => new(
+        DanserGo.DanserGoDirectoryPath, Path.GetFileName(DanserGo.DanserGoPath),
+        ExperimentalPaths.ExperimentalRendererDirectoryPath,
+        Path.GetFileName(ExperimentalPaths.ExperimentalRendererPath),
+        AppStoragePaths.GetDanserSettingsTemplatePath());
 }
 
 /// <summary>
@@ -310,7 +303,7 @@ public sealed class BackendReadiness : IDisposable
     private async Task DownloadAndInstallAsync(string url, string archiveExtension, string displayName, string targetDirectory,
         string executableName, IReadOnlyCollection<string> keep, CancellationToken cancellationToken)
     {
-        string archivePath = Path.Combine(Path.GetTempPath(), $"{displayName.Replace(' ', '-')}-{Guid.NewGuid():N}{archiveExtension}");
+        string archivePath = AppStoragePaths.GetTemporaryFilePath(displayName.Replace(' ', '-'), archiveExtension);
         try
         {
             await DownloadAsync(url, archivePath, displayName, cancellationToken);
