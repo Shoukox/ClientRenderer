@@ -11,7 +11,7 @@ namespace ClientRenderer.RenderPipeline.Backends;
 /// <summary>danser-go: osu!standard replays, reads the extracted beatmapset and skin folders.</summary>
 public sealed class DanserBackend : IRenderBackend
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(1_000_000);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2000);
     private static readonly Regex ProgressRegex = new(@"Progress: (\d+)%", RegexOptions.Compiled);
     private static readonly Regex MapNameRegex = new(@"Playing: (.*)", RegexOptions.Compiled);
 

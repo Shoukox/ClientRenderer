@@ -33,6 +33,8 @@ namespace ClientRenderer.Helpers
                 Leaderboard = renderSettings.Leaderboard,
                 StrainGraph = renderSettings.StrainGraph,
                 MotionBlur = renderSettings.MotionBlur,
+                BeatmapColors = renderSettings.BeatmapColors,
+                BeatmapHitsounds = renderSettings.BeatmapHitsounds,
                 CursorSize = renderSettings.CursorSize,
             };
         }
@@ -65,9 +67,9 @@ namespace ClientRenderer.Helpers
                     SkipIntro = renderSettings.SkipIntro,
                     BackgroundDim = renderSettings.BackgroundDim,
                     ShowStoryboard = renderSettings.Storyboard || renderSettings.Video,
-                    BeatmapHitsounds = false,
+                    BeatmapHitsounds = renderSettings.BeatmapHitsounds,
                     BeatmapSkin = false,
-                    BeatmapColors = false,
+                    BeatmapColors = renderSettings.BeatmapColors,
                     VolumeMusic = renderSettings.MusicVolume,
                     VolumeEffects = renderSettings.SampleVolume,
                     VolumeMaster = renderSettings.GeneralVolume,

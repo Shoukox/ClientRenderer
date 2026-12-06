@@ -31,6 +31,7 @@ public static class DanserGo
         json["Audio"]["GeneralVolume"] = configuration.GeneralVolume;
         json["Audio"]["MusicVolume"] = configuration.MusicVolume;
         json["Audio"]["SampleVolume"] = configuration.SampleVolume;
+        json["Audio"]["IgnoreBeatmapSamples"] = !configuration.BeatmapHitsounds;
 
         json["Recording"]["Encoder"] = configuration.Encoder;
         json["Recording"]["AudioCodec"] = "aac";
@@ -38,25 +39,26 @@ public static class DanserGo
         json["Recording"]["FrameHeight"] = configuration.VideoHeight;
         json["Recording"]["FPS"] = 60;
         json["Recording"]["OutputDir"] = "videos";
+        // Constant quality: a lower number is a better and bigger video. danser-go ignores Bitrate in these modes.
         json["Recording"]["libx264"]["RateControl"] = "crf";
-        json["Recording"]["libx264"]["Bitrate"] = "7M";
-        json["Recording"]["libx264"]["CRF"] = 25;
+        json["Recording"]["libx264"]["CRF"] = 23;
         json["Recording"]["libx264"]["Profile"] = "high";
         json["Recording"]["libx264"]["Preset"] = "veryfast";
         json["Recording"]["h264_nvenc"]["RateControl"] = "cq";
-        json["Recording"]["h264_nvenc"]["Bitrate"] = "7M";
-        json["Recording"]["h264_nvenc"]["VBR"] = 25;
-        json["Recording"]["h264_nvenc"]["Profile"] = "main";
-        json["Recording"]["h264_nvenc"]["Preset"] = "p1";
-        json["Recording"]["av1_nvenc"]["RateControl"] = "cbr";
-        json["Recording"]["av1_nvenc"]["Bitrate"] = "7M";
-        json["Recording"]["av1_nvenc"]["VBR"] = 25;
-        json["Recording"]["av1_nvenc"]["Preset"] = "p1";
+        json["Recording"]["h264_nvenc"]["CQ"] = 25;
+        json["Recording"]["h264_nvenc"]["Profile"] = "high";
+        json["Recording"]["h264_nvenc"]["Preset"] = "p4";
+        json["Recording"]["av1_nvenc"]["RateControl"] = "cq";
+        json["Recording"]["av1_nvenc"]["CQ"] = 32;
+        json["Recording"]["av1_nvenc"]["Preset"] = "p4";
 
         json["Recording"]["MotionBlur"]["Enabled"] = configuration.MotionBlur;
 
         json["Skin"]["CurrentSkin"] = configuration.SkinName;
         json["Skin"]["FallbackSkin"] = "default";
+        // danser-go applies UseBeatmapColors only together with UseColorsFromSkin, which is off in its own defaults.
+        json["Skin"]["UseColorsFromSkin"] = true;
+        json["Skin"]["UseBeatmapColors"] = configuration.BeatmapColors;
         json["Skin"]["Cursor"]["Scale"] = configuration.CursorSize;
 
         json["Objects"]["Sliders"]["Snaking"]["In"] = false;

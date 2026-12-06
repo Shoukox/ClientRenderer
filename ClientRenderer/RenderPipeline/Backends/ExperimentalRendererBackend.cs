@@ -13,7 +13,7 @@ namespace ClientRenderer.RenderPipeline.Backends;
 /// </summary>
 public sealed class ExperimentalRendererBackend : IRenderBackend
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromMilliseconds(1_000_000);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2000);
     private static readonly Regex ProgressRegex = new(@"Progress: (\d+(?:\.\d+)?)%", RegexOptions.Compiled);
 
     public string Name => "experimental renderer";

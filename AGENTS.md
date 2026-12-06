@@ -140,6 +140,13 @@
   `DanserGo.AdjustConfig` переписывает в нём выбранные ключи. Если файла нет, `DanserFirstRun` (часть готовности
   бэкендов) запускает danser, ждёт файл до 30 с, останавливает danser и заменяет файл шаблоном
   `ClientRenderer.GUI/Assets/default.json`, если он лежит рядом с приложением (в output GUI он есть, у CLI нет).
+- Качество danser задаёт `DanserGo.AdjustConfig`: постоянное качество (`crf`/`cq`), битрейт в этих режимах danser не
+  читает. Ключи должны совпадать с `app/settings/recording*.go` версии danser: у NVENC это `CQ`, неизвестный ключ danser
+  молча игнорирует и берёт значение из шаблона.
+- Цвета карты (`BeatmapColors`) danser 0.11.0 берёт с ошибкой: `SliderBorder` и другие цвета из `[Colours]` он считает
+  комбо-цветами. Исправлено в danser 0.12.0.
+- Процесс бэкенда останавливается через 2000 с. Столько же SosuBot ждёт рендер в 1080p (`RenderLimits.Timeout`), поэтому
+  меняй таймауты вместе.
 - Experimental renderer берётся из latest release `Shoukox/osu-replay-viewer-continued`. Проверка идёт на старте и
   не чаще раза в час в простое. Установленная версия записана в маркер `.renderer-version`, запасная версия `0.9.4`.
   Если GitHub недоступен, остаётся уже установленная версия.
